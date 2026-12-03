@@ -2,9 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { ContactShadows, Environment, Html, Text } from '@react-three/drei';
+import { ContactShadows, Environment, Html, Line, Text } from '@react-three/drei';
 import * as THREE from 'three';
-import { PHYSICS_DT, GRAVITY, rk4InclineStep, type MotionState } from '../lib/physics/mechanics';
+import { PHYSICS_DT, GRAVITY, rk4InclineStep, rk4ProjectileStep, type MotionState, type ProjectileState } from '../lib/physics/mechanics';
 
 const topics = [
   { id: 'motion', title: 'Mexanik harakat', room: 'Mexanika laboratoriyasi' },
@@ -312,6 +312,155 @@ function InclineExperiment() {
   </group>;
 }
 
+function AirTrackExperiment() {
+  const [running,setRunning] = useState(false);
+  const [initialSpeed,setInitialSpeed] = useState(0.8);
+  const [elapsed,setElapsed] = useState(0);
+  const cart=useRef<THREE.Group>(null);
+  const state=useRef<MotionState>({position:0,velocity:0});
+  const accumulator=useRef(0);
+  const [collisions,setCollisions]=useState(0);
+  const collided=useRef(false);
+  useFrame((_,delta)=>{
+    if(!running)return;
+    accumulator.current+=Math.min(delta,0.05);
+    let steps=0;
+    while(accumulator.current>=PHYSICS_DT&&steps<12){
+      state.current=rk4InclineStep(state.current,PHYSICS_DT,{angleRadians:0,frictionCoefficient:0.002,massKg:0.45,quadraticDrag:0.001});
+      if(state.current.position>0.83&&!collided.current){
+        state.current={position:0.83,velocity:-Math.abs(state.current.velocity)*0.72};
+        collided.current=true;
+        setCollisions(value=>value+1);
+      }
+      if(state.current.position<0){state.current={position:0,velocity:0};setRunning(false);}
+      if(state.current.position>1.35){state.current={position:1.35,velocity:0};setRunning(false);}
+      accumulator.current-=PHYSICS_DT;steps++;
+    }
+    if(cart.current)cart.current.position.x=-0.68+state.current.position;
+    if(steps>0)setElapsed(value=>value+steps*PHYSICS_DT);
+  });
+  const reset=()=>{state.current={position:0,velocity:0};accumulator.current=0;collided.current=false;if(cart.current)cart.current.position.x=-0.68;setElapsed(0);setCollisions(0);setRunning(false);};
+  const start=()=>{if(state.current.velocity===0&&state.current.position===0)state.current.velocity=initialSpeed;setRunning(value=>!value);};
+  return <group position={[0,0.96,-1.15]}>
+    <mesh position={[0,0.045,0]} castShadow><boxGeometry args={[1.75,0.09,0.24]}/><meshStandardMaterial color="#53677b" metalness={0.72} roughness={0.28}/></mesh>
+    <mesh position={[0,0.098,0]}><boxGeometry args={[1.65,0.018,0.055]}/><meshStandardMaterial color="#c1ccd3" metalness={0.88}/></mesh>
+    <group ref={cart} position={[-0.68,0.18,0]}>
+      <mesh castShadow><boxGeometry args={[0.3,0.13,0.2]}/><meshStandardMaterial color="#d58c3e" metalness={0.45} roughness={0.32}/></mesh>
+      {[-0.1,0.1].map(x=><mesh key={x} position={[x,-0.08,0]} rotation={[0,0,Math.PI/2]}><cylinderGeometry args={[0.055,0.055,0.035,18]}/><meshStandardMaterial color="#273545" metalness={0.72}/></mesh>)}
+    </group>
+    <group position={[0.15,0.18,0]}>
+      <mesh castShadow><boxGeometry args={[0.3,0.13,0.2]}/><meshStandardMaterial color="#3f9bbd" metalness={0.45} roughness={0.32}/></mesh>
+      {[-0.1,0.1].map(x=><mesh key={x} position={[x,-0.08,0]} rotation={[0,0,Math.PI/2]}><cylinderGeometry args={[0.055,0.055,0.035,18]}/><meshStandardMaterial color="#273545" metalness={0.72}/></mesh>)}
+    </group>
+    {[-0.62,0.62].map(x=><group key={x} position={[x,0.1,0]}>
+      <mesh position={[0,0.25,0]}><boxGeometry args={[0.035,0.5,0.18]}/><meshStandardMaterial color="#374b60" metalness={0.7}/></mesh>
+      <mesh position={[0,0.49,0]}><boxGeometry args={[0.12,0.035,0.18]}/><meshStandardMaterial color="#e0a84f"/></mesh>
+      <mesh position={[0,0.25,0.095]}><sphereGeometry args={[0.035,12,12]}/><meshStandardMaterial color="#73d7ed" emissive="#36b7d5" emissiveIntensity={0.5}/></mesh>
+    </group>)}
+    <Html position={[0.42,0.6,0.34]} center distanceFactor={7}>
+      <div style={{width:260,padding:10,borderRadius:11,background:'rgba(12,25,39,.96)',border:'1px solid #4c8094',color:'#edf6fa',fontFamily:'Inter,Arial,sans-serif'}}>
+        <b style={{fontSize:11}}>Havo yostiqli rels · dinamika</b>
+        <label style={{display:'flex',justifyContent:'space-between',fontSize:10,marginTop:7}}>Boshlang‘ich tezlik <b>{initialSpeed.toFixed(1)} m/s</b></label>
+        <input type="range" min="0.3" max="1.8" step="0.1" value={initialSpeed} onChange={e=>setInitialSpeed(Number(e.target.value))} style={{width:'100%',accentColor:'#55c8df'}}/>
+        <div style={{display:'flex',gap:6,marginTop:8}}>
+          <button onClick={start} style={{flex:1,padding:7,border:0,borderRadius:7,background:'#1e8293',color:'white',fontWeight:700}}>{running?'Pauza':'Boshlash'}</button>
+          <button onClick={reset} style={{padding:7,border:'1px solid #567181',borderRadius:7,background:'#203548',color:'white'}}>Qayta</button>
+        </div>
+        <div style={{display:'flex',justifyContent:'space-between',fontSize:10,marginTop:8}}><span>t {elapsed.toFixed(2)} s</span><b>{state.current.velocity.toFixed(2)} m/s</b></div>
+        <div style={{display:'flex',justifyContent:'space-between',fontSize:10,marginTop:4}}><span>To‘qnashuvlar</span><b>{collisions}</b></div>
+        <div style={{fontSize:8,color:'#7f9baa',marginTop:6}}>μ = 0.002 · dt = 1/240 s · RK4</div>
+      </div>
+    </Html>
+  </group>;
+}
+
+function ProjectileExperiment() {
+  const [angle,setAngle]=useState(45);
+  const [speed,setSpeed]=useState(5);
+  const [running,setRunning]=useState(false);
+  const ball=useRef<THREE.Group>(null);
+  const state=useRef<ProjectileState>({x:0,y:0,vx:0,vy:0});
+  const accumulator=useRef(0);
+  const a=THREE.MathUtils.degToRad(angle);
+  const trajectory=useMemo(()=>{
+    const points:THREE.Vector3[]=[];
+    let s:ProjectileState={x:0,y:0,vx:speed*Math.cos(a),vy:speed*Math.sin(a)};
+    for(let i=0;i<720&&s.y>=0;i++){
+      points.push(new THREE.Vector3(s.x,s.y+0.2,0.16));
+      s=rk4ProjectileStep(s,PHYSICS_DT);
+    }
+    return points;
+  },[angle,speed,a]);
+  useFrame((_,delta)=>{
+    if(!running)return;
+    accumulator.current+=Math.min(delta,0.05);
+    let steps=0;
+    while(accumulator.current>=PHYSICS_DT&&steps<12){
+      state.current=rk4ProjectileStep(state.current,PHYSICS_DT);
+      accumulator.current-=PHYSICS_DT;steps++;
+      if(state.current.y<0){state.current={...state.current,y:0};setRunning(false);break;}
+    }
+    if(ball.current)ball.current.position.set(state.current.x,state.current.y+0.2,0.16);
+  });
+  const launch=()=>{state.current={x:0,y:0,vx:speed*Math.cos(a),vy:speed*Math.sin(a)};accumulator.current=0;if(ball.current)ball.current.position.set(0,0.2,0.16);setRunning(true);};
+  const range=speed*speed*Math.sin(2*a)/GRAVITY;
+  const maxHeight=speed*speed*Math.sin(a)**2/(2*GRAVITY);
+  return <group position={[-2.35,0.955,1.15]}>
+    <mesh position={[0,0.15,0]} rotation={[0,0,-a]}><cylinderGeometry args={[0.075,0.075,0.55,20]}/><meshStandardMaterial color="#5e7183" metalness={0.78}/></mesh>
+    <mesh position={[0.045,0.31,0]} rotation={[0,0,-a]}><cylinderGeometry args={[0.092,0.092,0.08,20]}/><meshStandardMaterial color="#c58c45" metalness={0.7}/></mesh>
+    <mesh position={[0,0.04,0]}><boxGeometry args={[0.42,0.07,0.28]}/><meshStandardMaterial color="#384b60" metalness={0.7}/></mesh>
+    {trajectory.length>1&&<Line points={trajectory} color="#55d4e8" lineWidth={2} transparent opacity={0.75}/>}
+    <group ref={ball} position={[0,0.2,0.16]}><mesh castShadow><sphereGeometry args={[0.055,18,16]}/><meshStandardMaterial color="#f0ad4c" metalness={0.5} roughness={0.28}/></mesh></group>
+    <Html position={[0.2,0.86,0.38]} center distanceFactor={7}>
+      <div style={{width:260,padding:10,borderRadius:11,background:'rgba(12,25,39,.96)',border:'1px solid #4c8094',color:'#edf6fa',fontFamily:'Inter,Arial,sans-serif'}}>
+        <b style={{fontSize:11}}>Gorizontalga burchak ostida otish</b>
+        <label style={{display:'flex',justifyContent:'space-between',fontSize:10,marginTop:7}}>Burchak <b>{angle}°</b></label>
+        <input type="range" min="15" max="75" step="1" value={angle} onChange={e=>setAngle(Number(e.target.value))} style={{width:'100%',accentColor:'#55c8df'}}/>
+        <label style={{display:'flex',justifyContent:'space-between',fontSize:10,marginTop:6}}>Tezlik <b>{speed.toFixed(1)} m/s</b></label>
+        <input type="range" min="2" max="9" step="0.5" value={speed} onChange={e=>setSpeed(Number(e.target.value))} style={{width:'100%',accentColor:'#55c8df'}}/>
+        <button onClick={launch} style={{width:'100%',padding:7,marginTop:8,border:0,borderRadius:7,background:'#1e8293',color:'white',fontWeight:700}}>To‘pni otish</button>
+        <div style={{display:'flex',justifyContent:'space-between',fontSize:10,marginTop:8}}><span>Masofa</span><b>{range.toFixed(2)} m</b></div>
+        <div style={{display:'flex',justifyContent:'space-between',fontSize:10,marginTop:4}}><span>Maks. balandlik</span><b>{maxHeight.toFixed(2)} m</b></div>
+        <div style={{fontSize:8,color:'#7f9baa',marginTop:6}}>g = 9.81 m/s² · RK4 · havoning qarshiligisiz</div>
+      </div>
+    </Html>
+  </group>;
+}
+
+function RotationExperiment() {
+  const [running,setRunning]=useState(false);
+  const [omega,setOmega]=useState(1.5);
+  const disc=useRef<THREE.Group>(null);
+  const [turns,setTurns]=useState(0);
+  const accumulated=useRef(0);
+  useFrame((_,delta)=>{
+    if(!running||!disc.current)return;
+    const step=Math.min(delta,0.05);
+    disc.current.rotation.y+=omega*step;
+    accumulated.current+=omega*step/(Math.PI*2);
+    if(accumulated.current>=1){const whole=Math.floor(accumulated.current);accumulated.current-=whole;setTurns(value=>value+whole);}
+  });
+  return <group position={[2,0.925,0.85]}>
+    <group ref={disc}>
+      <mesh position={[0,0.08,0]} castShadow><cylinderGeometry args={[0.43,0.43,0.09,48]}/><meshStandardMaterial color="#64798d" metalness={0.7} roughness={0.3}/></mesh>
+      <mesh position={[0,0.132,0]}><cylinderGeometry args={[0.38,0.38,0.018,48]}/><meshStandardMaterial color="#d8e3e7" metalness={0.55} roughness={0.4}/></mesh>
+      <mesh position={[0,0.15,0]}><cylinderGeometry args={[0.045,0.045,0.025,24]}/><meshStandardMaterial color="#d79b42" metalness={0.78}/></mesh>
+      {Array.from({length:24},(_,i)=><mesh key={i} position={[Math.cos(i*Math.PI/12)*0.34,0.147,Math.sin(i*Math.PI/12)*0.34]}><boxGeometry args={[0.012,0.012,0.045]}/><meshStandardMaterial color="#334454"/></mesh>)}
+      <mesh position={[0.19,0.19,0]}><sphereGeometry args={[0.055,16,16]}/><meshStandardMaterial color="#bd664e" roughness={0.4}/></mesh>
+    </group>
+    <Html position={[0.55,0.55,0.35]} center distanceFactor={7}>
+      <div style={{width:225,padding:10,borderRadius:11,background:'rgba(12,25,39,.96)',border:'1px solid #4c8094',color:'#edf6fa',fontFamily:'Inter,Arial,sans-serif'}}>
+        <b style={{fontSize:11}}>Aylanma harakat</b>
+        <label style={{display:'flex',justifyContent:'space-between',fontSize:10,marginTop:7}}>ω <b>{omega.toFixed(1)} rad/s</b></label>
+        <input type="range" min="0.2" max="8" step="0.1" value={omega} onChange={e=>setOmega(Number(e.target.value))} style={{width:'100%',accentColor:'#55c8df'}}/>
+        <button onClick={()=>setRunning(v=>!v)} style={{width:'100%',padding:7,marginTop:8,border:0,borderRadius:7,background:'#1e8293',color:'white',fontWeight:700}}>{running?'Pauza':'Aylantirish'}</button>
+        <div style={{display:'flex',justifyContent:'space-between',fontSize:10,marginTop:8}}><span>To‘liq aylanish</span><b>{turns}</b></div>
+        <div style={{fontSize:8,color:'#7f9baa',marginTop:6}}>α = 0 · φ = ωt</div>
+      </div>
+    </Html>
+  </group>;
+}
+
 function MechanicalTableKit() {
   const [selectedStation,setSelectedStation] = useState<string|null>(null);
   const steel = <meshStandardMaterial color="#8796a5" metalness={0.78} roughness={0.28}/>;
@@ -335,32 +484,8 @@ function MechanicalTableKit() {
       </Html>}
     </group>)}
     <InclineExperiment/>
-    {/* One-metre rail, low-friction cart and two optical gates. */}
-    <group position={[0,0.96,-1.15]}>
-      <mesh position={[0,0.045,0]} castShadow><boxGeometry args={[1.75,0.09,0.24]}/><meshStandardMaterial color="#53677b" metalness={0.72} roughness={0.28}/></mesh>
-      <mesh position={[0,0.098,0]}><boxGeometry args={[1.65,0.018,0.055]}/><meshStandardMaterial color="#c1ccd3" metalness={0.88}/></mesh>
-      <group position={[-0.23,0.18,0]}>
-        <mesh castShadow><boxGeometry args={[0.3,0.13,0.2]}/><meshStandardMaterial color="#d58c3e" metalness={0.45} roughness={0.32}/></mesh>
-        {[-0.1,0.1].map(x=><mesh key={x} position={[x,-0.08,0]} rotation={[0,0,Math.PI/2]}><cylinderGeometry args={[0.055,0.055,0.035,18]}/><meshStandardMaterial color="#273545" metalness={0.72}/></mesh>)}
-      </group>
-      <group position={[0.42,0.18,0]}>
-        <mesh castShadow><boxGeometry args={[0.3,0.13,0.2]}/><meshStandardMaterial color="#3f9bbd" metalness={0.45} roughness={0.32}/></mesh>
-        {[-0.1,0.1].map(x=><mesh key={x} position={[x,-0.08,0]} rotation={[0,0,Math.PI/2]}><cylinderGeometry args={[0.055,0.055,0.035,18]}/><meshStandardMaterial color="#273545" metalness={0.72}/></mesh>)}
-      </group>
-      {[-0.62,0.62].map((x,i)=><group key={x} position={[x,0.1,0]}>
-        <mesh position={[0,0.25,0]}><boxGeometry args={[0.035,0.5,0.18]}/><meshStandardMaterial color="#374b60" metalness={0.7}/></mesh>
-        <mesh position={[0,0.49,0]}><boxGeometry args={[0.12,0.035,0.18]}/><meshStandardMaterial color="#e0a84f" emissive="#d58c35" emissiveIntensity={0.12}/></mesh>
-        <mesh position={[0,0.25,0.095]}><sphereGeometry args={[0.035,12,12]}/><meshStandardMaterial color="#73d7ed" emissive="#36b7d5" emissiveIntensity={0.5}/></mesh>
-      </group>)}
-    </group>
-    {/* Rotating disc with graduated rim. */}
-    <group position={[2,0.925,0.85]}>
-      <mesh position={[0,0.08,0]} castShadow><cylinderGeometry args={[0.43,0.43,0.09,48]}/><meshStandardMaterial color="#64798d" metalness={0.7} roughness={0.3}/></mesh>
-      <mesh position={[0,0.132,0]}><cylinderGeometry args={[0.38,0.38,0.018,48]}/><meshStandardMaterial color="#d8dfe3" metalness={0.55} roughness={0.4}/></mesh>
-      <mesh position={[0,0.15,0]}><cylinderGeometry args={[0.045,0.045,0.025,24]}/><meshStandardMaterial color="#d79b42" metalness={0.78}/></mesh>
-      {Array.from({length:24},(_,i)=><mesh key={i} position={[Math.cos(i*Math.PI/12)*0.34,0.147,Math.sin(i*Math.PI/12)*0.34]}><boxGeometry args={[0.012,0.012,0.045]}/><meshStandardMaterial color="#334454"/></mesh>)}
-      <mesh position={[0.19,0.19,0]}><sphereGeometry args={[0.055,16,16]}/><meshStandardMaterial color="#bd664e" roughness={0.4}/></mesh>
-    </group>
+    <AirTrackExperiment/>
+    <RotationExperiment/>
     {/* Sample bodies: solid sphere, cylinder and ring on a felt tray. */}
     <group position={[2,0.955,1.65]}>
       <mesh position={[-0.34,0.09,0]} castShadow><sphereGeometry args={[0.09,24,20]}/><meshStandardMaterial color="#c77d42" metalness={0.42} roughness={0.3}/></mesh>
@@ -368,12 +493,7 @@ function MechanicalTableKit() {
       <mesh position={[0.34,0.09,0]} castShadow><torusGeometry args={[0.095,0.018,12,32]}/><meshStandardMaterial color="#d5b36c" metalness={0.78}/></mesh>
       <mesh position={[0,0.018,0]}><boxGeometry args={[0.92,0.025,0.32]}/><meshStandardMaterial color="#45645f" roughness={0.9}/></mesh>
     </group>
-    {/* Ball launcher, tripod, ruler, protractor, stopwatch and scale. */}
-    <group position={[-2.35,0.955,1.15]}>
-      <mesh position={[0,0.15,0]} rotation={[0,0,-0.16]}><cylinderGeometry args={[0.075,0.075,0.55,20]}/><meshStandardMaterial color="#5e7183" metalness={0.78}/></mesh>
-      <mesh position={[0.045,0.31,0]} rotation={[0,0,-0.16]}><cylinderGeometry args={[0.092,0.092,0.08,20]}/><meshStandardMaterial color="#c58c45" metalness={0.7}/></mesh>
-      <mesh position={[0,0.04,0]}><boxGeometry args={[0.42,0.07,0.28]}/><meshStandardMaterial color="#384b60" metalness={0.7}/></mesh>
-    </group>
+    <ProjectileExperiment/>
     {/* Vertical measuring grid and electromagnetic ball-release unit. */}
     <group position={[-2,0,1.15]}>
       {[-0.38,0.38].map(dx=><group key={dx}>
