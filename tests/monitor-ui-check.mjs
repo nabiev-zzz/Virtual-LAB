@@ -39,7 +39,6 @@ try {
     await page.locator('.immersive-results .result').click();
 
     await page.locator('.monitor-tabs').waitFor({ state: 'visible', timeout: 60000 });
-    await page.screenshot({ path: path.join('artifacts', `monitor-${viewport.name}-entered.png`), fullPage: false });
     const foundTabs = await page.locator('.monitor-tabs button').allTextContents();
     for (const name of tabNames) {
       if (!foundTabs.some(text => text.includes(name))) failures.push(`${viewport.name}: missing tab ${name}`);
@@ -109,15 +108,31 @@ try {
     if (boxes.tabsControlsOverlap || boxes.tabsAnalyticsOverlap) failures.push(`${viewport.name}: tabs overlap monitor content`);
 
     if (pageErrors.length) failures.push(`${viewport.name}: browser errors: ${pageErrors.join(' | ')}`);
-    await page.screenshot({ path: path.join('artifacts', `monitor-${viewport.name}.png`), fullPage: false });
     diagnostics.push({ viewport: viewport.name, ...boxes, pageErrors });
+    try {
+      await page.screenshot({ path: path.join('artifacts', `monitor-${viewport.name}.png`), fullPage: false, timeout: 60000, animations: 'disabled' });
+    } catch (error) {
+      console.warn(`${viewport.name}: screenshot skipped: ${error.message}`);
+    }
 
     await page.locator('.monitor-back').evaluate(element => element.click());
-    if (await page.locator('.move-pad').isVisible().catch(() => false) === false) failures.push(`${viewport.name}: joystick did not return after leaving monitor mode`);
-    if (await page.locator('.move-pad').isVisible().catch(() => false) === false) {
-      // The joystick can be hidden by mobile CSS only if the viewport itself is too narrow;
-      // this check is diagnostic, not a failure outside monitor mode.
-    }
+    await page.waitForTimeout(350);
+    const overlays = await page.evaluate(() => {
+      const rect = selector => {
+        const el = document.querySelector(selector);
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return { x:r.x, y:r.y, right:r.right, bottom:r.bottom, width:r.width, height:r.height };
+      };
+      const overlap = (a,b) => !!a && !!b && a.x < b.right && a.right > b.x && a.y < b.bottom && a.bottom > b.y;
+      const corridor = rect('.corridor-view-toggle');
+      const joystick = rect('.move-pad');
+      const fps = rect('.performance-hud');
+      return { corridor, joystick, fps, corridorJoystickOverlap:overlap(corridor,joystick), corridorFpsOverlap:overlap(corridor,fps), joystickFpsOverlap:overlap(joystick,fps) };
+    });
+    diagnostics[diagnostics.length-1].overlays = overlays;
+    if (!await page.locator('.move-pad').isVisible().catch(() => false)) failures.push(`${viewport.name}: joystick did not return after leaving monitor mode`);
+    if (overlays.corridorJoystickOverlap || overlays.corridorFpsOverlap || overlays.joystickFpsOverlap) failures.push(`${viewport.name}: corridor, joystick and FPS overlays overlap`);
     await context.close();
   }
 } finally {
