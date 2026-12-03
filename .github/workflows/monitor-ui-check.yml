@@ -1,0 +1,57 @@
+name: Virtual Lab monitor browser checks
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "lib/**"
+      - "tests/**"
+      - ".github/workflows/monitor-ui-check.yml"
+  push:
+    branches: [feature/single-wall-monitor]
+
+permissions:
+  contents: read
+
+jobs:
+  monitor-ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install project dependencies
+        run: npm install
+      - name: Install Playwright
+        run: npm install --no-save playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Build Next.js app
+        run: npm run build
+      - name: Start app
+        run: |
+          npm run start > /tmp/virtual-lab.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:3000 >/dev/null; then exit 0; fi
+            sleep 2
+          done
+          cat /tmp/virtual-lab.log
+          exit 1
+      - name: Test monitor on phone and desktop viewports
+        run: node tests/monitor-ui-check.mjs
+      - name: Upload screenshots and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: virtual-lab-monitor-browser-checks
+          path: |
+            artifacts/monitor-*.png
+            artifacts/monitor-diagnostics.json
+            /tmp/virtual-lab.log
+          if-no-files-found: warn
