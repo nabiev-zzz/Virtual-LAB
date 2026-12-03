@@ -333,6 +333,61 @@ function MechanicalTableKit() {
   </group>;
 }
 
+function PhysicsDisplay() {
+  const [mode, setMode] = useState<'s' | 'v' | 'a'>('s');
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const timer = window.setInterval(() => setTick(value => (value + 1) % 40), 120);
+    return () => window.clearInterval(timer);
+  }, []);
+  const time = (tick / 10).toFixed(1);
+  const t = tick / 10;
+  const value = mode === 's' ? 0.4 * t * t : mode === 'v' ? 0.8 * t : 0.8;
+  const unit = mode === 's' ? 'm' : mode === 'v' ? 'm/s' : 'm/s²';
+  const samples = Array.from({ length: 36 }, (_, index) => {
+    const xTime = (index / 35) * 4;
+    const yValue = mode === 's' ? 0.4 * xTime * xTime : mode === 'v' ? 0.8 * xTime : 0.8;
+    const maximum = mode === 's' ? 6.4 : mode === 'v' ? 3.2 : 1;
+    return (12 + index * 6.4) + ',' + (92 - (yValue / maximum) * 72);
+  });
+  const graphPath = samples.map((point, index) => (index === 0 ? 'M ' : 'L ') + point).join(' ');
+  const modes = [{ id: 's' as const, label: 's(t)' }, { id: 'v' as const, label: 'v(t)' }, { id: 'a' as const, label: 'a(t)' }];
+  return <group>
+    <mesh position={[2.22, 2.12, -2.9]} castShadow>
+      <boxGeometry args={[1.72, 1.18, 0.1]} />
+      <meshStandardMaterial color="#17212d" metalness={0.72} roughness={0.22} />
+    </mesh>
+    <mesh position={[2.22, 1.49, -2.89]}>
+      <boxGeometry args={[0.52, 0.12, 0.16]} />
+      <meshStandardMaterial color="#657782" metalness={0.82} roughness={0.26} />
+    </mesh>
+    <Html position={[2.22, 2.12, -2.835]} center distanceFactor={7} transform>
+      <div style={{ width: 320, padding: 12, borderRadius: 12, background: 'linear-gradient(145deg,#101d2b,#172b3b)', border: '1px solid #5d8798', color: '#eaf6fb', boxShadow: '0 12px 34px #0009', fontFamily: 'Inter,Arial,sans-serif', pointerEvents: 'auto' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+          <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1.2 }}>MEXANIKA · LIVE GRAFIK</div>
+          <span style={{ fontSize: 9, color: '#79dfbd' }}>● MODEL</span>
+        </div>
+        <div style={{ display: 'flex', gap: 5, marginBottom: 7 }}>
+          {modes.map(item => <button key={item.id} onClick={() => setMode(item.id)} style={{ border: '1px solid #456274', borderRadius: 6, padding: '5px 11px', color: '#eaf6fb', background: mode === item.id ? '#237b91' : '#1b3040', fontSize: 11, cursor: 'pointer' }}>{item.label}</button>)}
+        </div>
+        <svg viewBox="0 0 240 108" width="100%" height="106" role="img" aria-label={mode + '(t) grafigi'}>
+          {[20,44,68,92].map(y => <line key={y} x1="12" y1={y} x2="236" y2={y} stroke="#557181" strokeWidth="0.7" opacity="0.55" />)}
+          <line x1="12" y1="12" x2="12" y2="92" stroke="#a8c2cc" strokeWidth="1" />
+          <line x1="12" y1="92" x2="236" y2="92" stroke="#a8c2cc" strokeWidth="1" />
+          <path d={graphPath} fill="none" stroke="#53d6c1" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+          <text x="218" y="105" fill="#a8c2cc" fontSize="8">t (s)</text>
+          <text x="15" y="10" fill="#a8c2cc" fontSize="8">{mode}</text>
+        </svg>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #365061', paddingTop: 7, fontSize: 10 }}>
+          <span style={{ color: '#9eb7c4' }}>t = {time} s · a = 0.8 m/s²</span>
+          <b style={{ color: '#78e0c6', fontSize: 13 }}>{value.toFixed(2)} {unit}</b>
+        </div>
+        <div style={{ marginTop: 5, color: '#809aa8', fontSize: 8 }}>O‘quv modeli · doimiy tezlanish</div>
+      </div>
+    </Html>
+  </group>;
+}
+
 function LabRoom() {
   return <group position={[-8,0,-5]}>
     {/* Exact room envelope: 8 m x 6 m x 3.2 m; floor level is y=0. */}
@@ -362,6 +417,7 @@ function LabRoom() {
     <Text position={[0,1.63,-2.84]} fontSize={0.105} color="#d8e8dc" anchorX="center">g = 9,81 m/s²</Text>
     {/* Four independent workstations are built in MechanicalTableKit. */}
     <MechanicalTableKit/>
+    <PhysicsDisplay/>
     {/* Right wall instrument cabinet with glass doors and shelves. */}
     <group position={[3.55,0,-0.95]}>
       <mesh position={[0,1.0,0]} castShadow><boxGeometry args={[0.82,2.0,2.25]}/><meshStandardMaterial color="#345454" roughness={0.58}/></mesh>
@@ -381,6 +437,22 @@ function LabRoom() {
       <mesh position={[-0.3,1.35,0.04]}><boxGeometry args={[0.24,0.07,0.015]}/><meshStandardMaterial color="#bf4640"/></mesh>
       <Text position={[-0.3,1.08,0.05]} fontSize={0.065} color="#f4eee1" anchorX="center">APTECHKA</Text>
       <Text position={[0,0.96,0.12]} fontSize={0.065} color="#f4eee1" anchorX="center">O‘T O‘CHIRGICH</Text>
+    </group>
+    {/* Wall clock and laboratory safety information. */}
+    <group position={[3.88,2.52,-2.42]} rotation={[0,-Math.PI/2,0]}>
+      <mesh><cylinderGeometry args={[0.28,0.28,0.055,40]}/><meshStandardMaterial color="#263b49" metalness={0.72} roughness={0.24}/></mesh>
+      <mesh position={[0,0,0.032]}><circleGeometry args={[0.235,40]}/><meshStandardMaterial color="#e8eee9" roughness={0.5}/></mesh>
+      <mesh position={[0,0.008,0.047]}><boxGeometry args={[0.012,0.15,0.008]}/><meshStandardMaterial color="#263b49"/></mesh>
+      <mesh position={[0.045,-0.025,0.049]} rotation={[0,0,-0.55]}><boxGeometry args={[0.1,0.009,0.008]}/><meshStandardMaterial color="#b54b43"/></mesh>
+      {Array.from({length:12},(_,i)=><mesh key={i} position={[Math.sin(i*Math.PI/6)*0.19,Math.cos(i*Math.PI/6)*0.19,0.05]}><sphereGeometry args={[0.009,8,8]}/><meshStandardMaterial color="#263b49"/></mesh>)}
+    </group>
+    <group position={[3.88,1.68,-2.42]} rotation={[0,-Math.PI/2,0]}>
+      <mesh><boxGeometry args={[0.62,0.72,0.045]}/><meshStandardMaterial color="#e9eee8" roughness={0.72}/></mesh>
+      <mesh position={[0,0.23,0.03]}><boxGeometry args={[0.54,0.12,0.012]}/><meshStandardMaterial color="#315f61"/></mesh>
+      <Text position={[0,0.23,0.04]} fontSize={0.055} color="#f4f7ee" anchorX="center">XAVFSIZLIK</Text>
+      <Text position={[0,0.04,0.04]} fontSize={0.043} color="#31434a" anchorX="center">Himoya ko‘zoynagi</Text>
+      <Text position={[0,-0.08,0.04]} fontSize={0.043} color="#31434a" anchorX="center">Jihozni tekshiring</Text>
+      <Text position={[0,-0.20,0.04]} fontSize={0.043} color="#31434a" anchorX="center">Ustoz ruxsati bilan</Text>
     </group>
     {/* Ceiling luminaires and soft daylight fill. */}
     {[-2,0,2].map(x=><group key={x}>
