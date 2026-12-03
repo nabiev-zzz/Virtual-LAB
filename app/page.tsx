@@ -102,7 +102,7 @@ function MicroscopeExperiment({ objective, focus, illumination }: { objective:nu
   const targetAngle = useMemo(() => -((([4,10,40,100].indexOf(objective)) * Math.PI) / 7), [objective]);
   useFrame((_, delta) => {
     if (turret.current) turret.current.rotation.y = THREE.MathUtils.damp(turret.current.rotation.y, targetAngle, 5, delta);
-    if (stage.current) stage.current.position.y = THREE.MathUtils.damp(stage.current.position.y, 0.98 + (focus / 100) * 0.12, 5, delta);
+    if (stage.current) stage.current.position.y = THREE.MathUtils.damp(stage.current.position.y, -0.52 + (focus / 100) * 0.12, 5, delta);
     if (lamp.current) lamp.current.intensity = THREE.MathUtils.damp(lamp.current.intensity, illumination / 100 * 2.4, 5, delta);
   });
   return <group position={[-1.8,1.6,-1.6]}>
@@ -112,7 +112,7 @@ function MicroscopeExperiment({ objective, focus, illumination }: { objective:nu
     <mesh position={[0.02,0.42,0.02]} rotation={[0,0,-0.12]} castShadow><cylinderGeometry args={[0.13,0.17,0.72,24]}/><meshStandardMaterial color="#52677f" metalness={0.84} roughness={0.22}/></mesh>
     <mesh position={[-0.025,0.81,0.02]} rotation={[0,0,-0.12]}><cylinderGeometry args={[0.18,0.14,0.12,24]}/><meshStandardMaterial color="#1c293b" metalness={0.55}/></mesh>
     <mesh position={[-0.025,0.89,0.02]} rotation={[0,0,-0.12]}><cylinderGeometry args={[0.12,0.12,0.08,24]}/><meshStandardMaterial color="#a9d8f2" metalness={0.25} roughness={0.12} transparent opacity={0.8}/></mesh>
-    <group ref={turret} position={[-0.02,0.42,0.02]}>
+    <group ref={turret} position={[-0.02,-0.06,0.02]}>
       {[0,1,2,3].map((index)=><group key={index} rotation={[0,index*Math.PI/2,0]}>
         <mesh position={[0,-0.23,0.24]} rotation={[0.12,0,0]}><cylinderGeometry args={[0.045,0.065,0.28,16]}/><meshStandardMaterial color="#aab7c7" metalness={0.9} roughness={0.2}/></mesh>
         <mesh position={[0,-0.39,0.24]}><cylinderGeometry args={[0.052,0.052,0.06,16]}/><meshStandardMaterial color="#8ed8f2" emissive="#3c9bbd" emissiveIntensity={0.18}/></mesh>
@@ -125,8 +125,8 @@ function MicroscopeExperiment({ objective, focus, illumination }: { objective:nu
       {[-0.26,0.26].map(x=><mesh key={x} position={[x,0.055,0]}><boxGeometry args={[0.035,0.035,0.22]}/><meshStandardMaterial color="#b5c2d3" metalness={0.75}/></mesh>)}
     </group>
     <mesh position={[0,-0.27,0.02]}><cylinderGeometry args={[0.16,0.19,0.2,24]}/><meshStandardMaterial color="#28384d" metalness={0.7}/></mesh>
-    <pointLight ref={lamp} position={[0,-0.14,0.02]} color="#a8e8ff" intensity={illumination/100*2.4} distance={1.8}/>
-    <mesh position={[0,-0.2,0.02]}><cylinderGeometry args={[0.12,0.1,0.025,24]}/><meshBasicMaterial color="#a8e8ff" transparent opacity={illumination/180}/></mesh>
+    <pointLight ref={lamp} position={[0,-0.7,0.02]} color="#a8e8ff" intensity={illumination/100*2.4} distance={1.8}/>
+    <mesh position={[0,-0.62,0.02]}><cylinderGeometry args={[0.12,0.1,0.025,24]}/><meshBasicMaterial color="#a8e8ff" transparent opacity={illumination/180}/></mesh>
     <mesh position={[0.48,-0.45,0.04]} rotation={[0,0,Math.PI/2]}><cylinderGeometry args={[0.09,0.09,0.09,20]}/><meshStandardMaterial color="#9aaabd" metalness={0.8}/></mesh>
     <Text position={[0.55,-0.63,0.08]} fontSize={0.07} color="#dce8f7" anchorX="left">MICROSCOPE</Text>
   </group>;
