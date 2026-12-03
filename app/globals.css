@@ -272,7 +272,63 @@ fieldset:disabled{opacity:.62}
 }
 
 
-/* Unified single-room laboratory: one continuous island bench and uncluttered overview. */
+/* Unified laboratory camera and touch controls. */
 .lesson-toggle,.lesson-panel,.teacher-caption.corridor-view-toggle{display:none!important}
 .unified-lab-bench{width:100%}
-@media(max-width:650px){.immersive-stage .move-pad{display:none!important}}
+.camera-controls{
+  position:absolute;
+  z-index:9;
+  top:14px;
+  right:14px;
+  display:flex;
+  align-items:center;
+  gap:7px;
+  padding:7px;
+  border:1px solid #ffffff32;
+  border-radius:11px;
+  background:#0b1220e8;
+  box-shadow:0 7px 22px #0007;
+  backdrop-filter:blur(10px);
+}
+.camera-controls button{
+  min-height:38px;
+  border:1px solid #ffffff2c;
+  border-radius:8px;
+  background:#1b2940;
+  color:#f2f5ff;
+  padding:8px 11px;
+  font:700 13px Inter,Arial,sans-serif;
+  cursor:pointer;
+  touch-action:manipulation;
+}
+.camera-controls button:active{background:#5144a5;border-color:#b7aaff}
+.camera-controls .camera-overview{
+  background:#315b68;
+  border-color:#69b9c8;
+  font-size:11px;
+}
+@media(max-width:650px){
+  .camera-controls{
+    top:calc(62px + env(safe-area-inset-top));
+    right:10px;
+    gap:5px;
+    padding:5px;
+  }
+  .camera-controls button{min-height:36px;padding:7px 10px;font-size:12px}
+  .camera-controls .camera-overview{font-size:10px;padding:7px 9px}
+  .immersive-stage .move-pad{
+    display:grid!important;
+    left:12px;
+    bottom:calc(18px + env(safe-area-inset-bottom));
+    width:116px;
+    height:116px;
+  }
+  .immersive-stage .hint{
+    left:140px;
+    right:10px;
+    bottom:calc(20px + env(safe-area-inset-bottom));
+    width:auto;
+    max-width:none;
+    text-align:center;
+  }
+}
