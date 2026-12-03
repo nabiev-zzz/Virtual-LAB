@@ -303,7 +303,7 @@ function InclineExperiment({ canControl, active }: { canControl:boolean; active:
     <mesh position={[0.38,0.2,0]}><cylinderGeometry args={[0.13,0.13,0.025,20]}/><meshStandardMaterial color="#d1d9df" metalness={0.8}/></mesh>
     {active && <Html position={[3.55,1.16,-1.65]} center distanceFactor={7} transform occlude>
       <fieldset disabled={!canControl} style={{border:0,padding:0,margin:0,minWidth:0}}>
-      <div style={{width:270,padding:11,borderRadius:12,background:'rgba(12,25,39,.96)',border:'1px solid #4c8094',color:'#edf6fa',fontFamily:'Inter,Arial,sans-serif',boxShadow:'0 10px 28px #0008'}}>
+      <div className="monitor-controls" style={{width:205,padding:11,borderRadius:12,background:'rgba(12,25,39,.96)',border:'1px solid #4c8094',color:'#edf6fa',fontFamily:'Inter,Arial,sans-serif',boxShadow:'0 10px 28px #0008'}}>
         <div style={{fontSize:11,fontWeight:800,letterSpacing:1,marginBottom:8}}>Qiya tekislik · RK4</div>
         <label style={{display:'flex',justifyContent:'space-between',fontSize:10,marginBottom:4}}>Burchak <b>{angle}°</b></label>
         <input aria-label="Qiya tekislik burchagi" type="range" min="5" max="40" step="1" value={angle} onChange={e=>setAngle(Number(e.target.value))} style={{width:'100%',accentColor:'#55c8df'}}/>
@@ -386,7 +386,7 @@ function AirTrackExperiment({ canControl, active }: { canControl:boolean; active
     </group>)}
     {active && <Html position={[1.55,1.16,-1.65]} center distanceFactor={7} transform occlude>
       <fieldset disabled={!canControl} style={{border:0,padding:0,margin:0,minWidth:0}}>
-      <div style={{width:260,padding:10,borderRadius:11,background:'rgba(12,25,39,.96)',border:'1px solid #4c8094',color:'#edf6fa',fontFamily:'Inter,Arial,sans-serif'}}>
+      <div className="monitor-controls" style={{width:205,padding:10,borderRadius:11,background:'rgba(12,25,39,.96)',border:'1px solid #4c8094',color:'#edf6fa',fontFamily:'Inter,Arial,sans-serif'}}>
         <b style={{fontSize:11}}>Havo yostiqli rels · dinamika</b>
         <label style={{display:'flex',justifyContent:'space-between',fontSize:10,marginTop:7}}>Boshlang‘ich tezlik <b>{initialSpeed.toFixed(1)} m/s</b></label>
         <input type="range" min="0.3" max="1.8" step="0.1" value={initialSpeed} onChange={e=>setInitialSpeed(Number(e.target.value))} style={{width:'100%',accentColor:'#55c8df'}}/>
@@ -464,7 +464,7 @@ function ProjectileExperiment({ canControl, active }: { canControl:boolean; acti
     <group ref={ball} position={[0,0.2,0.16]}><mesh castShadow><sphereGeometry args={[0.055,18,16]}/><meshStandardMaterial color="#f0ad4c" metalness={0.5} roughness={0.28}/></mesh></group>
     {active && <Html position={[3.9,1.165,-3.95]} center distanceFactor={7} transform occlude>
       <fieldset disabled={!canControl} style={{border:0,padding:0,margin:0,minWidth:0}}>
-      <div style={{width:260,padding:10,borderRadius:11,background:'rgba(12,25,39,.96)',border:'1px solid #4c8094',color:'#edf6fa',fontFamily:'Inter,Arial,sans-serif'}}>
+      <div className="monitor-controls" style={{width:205,padding:10,borderRadius:11,background:'rgba(12,25,39,.96)',border:'1px solid #4c8094',color:'#edf6fa',fontFamily:'Inter,Arial,sans-serif'}}>
         <b style={{fontSize:11}}>Gorizontalga burchak ostida otish</b>
         <label style={{display:'flex',justifyContent:'space-between',fontSize:10,marginTop:7}}>Burchak <b>{angle}°</b></label>
         <input type="range" min="15" max="75" step="1" value={angle} onChange={e=>setAngle(Number(e.target.value))} style={{width:'100%',accentColor:'#55c8df'}}/>
@@ -509,7 +509,7 @@ function RotationExperiment({ canControl, active }: { canControl:boolean; active
     </group>
     {active && <Html position={[-0.45,1.195,-3.65]} center distanceFactor={7} transform occlude>
       <fieldset disabled={!canControl} style={{border:0,padding:0,margin:0,minWidth:0}}>
-      <div style={{width:225,padding:10,borderRadius:11,background:'rgba(12,25,39,.96)',border:'1px solid #4c8094',color:'#edf6fa',fontFamily:'Inter,Arial,sans-serif'}}>
+      <div className="monitor-controls" style={{width:205,padding:10,borderRadius:11,background:'rgba(12,25,39,.96)',border:'1px solid #4c8094',color:'#edf6fa',fontFamily:'Inter,Arial,sans-serif'}}>
         <b style={{fontSize:11}}>Aylanma harakat</b>
         <label style={{display:'flex',justifyContent:'space-between',fontSize:10,marginTop:7}}>ω <b>{omega.toFixed(1)} rad/s</b></label>
         <input type="range" min="0.2" max="8" step="0.1" value={omega} onChange={e=>setOmega(Number(e.target.value))} style={{width:'100%',accentColor:'#55c8df'}}/>
@@ -553,7 +553,7 @@ function FreeFallExperiment({ canControl, active }: { canControl:boolean; active
     </group>
     {active && <Html position={[1.07,0.36,-3.285]} center distanceFactor={7} transform occlude>
       <fieldset disabled={!canControl} style={{border:0,padding:0,margin:0,minWidth:0}}>
-      <div style={{width:220,padding:10,borderRadius:11,background:'rgba(12,25,39,.96)',border:'1px solid #4c8094',color:'#edf6fa',fontFamily:'Inter,Arial,sans-serif'}}>
+      <div className="monitor-controls" style={{width:205,padding:10,borderRadius:11,background:'rgba(12,25,39,.96)',border:'1px solid #4c8094',color:'#edf6fa',fontFamily:'Inter,Arial,sans-serif'}}>
         <b style={{fontSize:11}}>Elektromagnitli erkin tushish</b>
         <label style={{display:'flex',justifyContent:'space-between',fontSize:10,marginTop:7}}>Balandlik <b>{height.toFixed(2)} m</b></label>
         <input type="range" min="0.25" max="0.8" step="0.05" value={height} onChange={e=>{setHeight(Number(e.target.value));reset();}} style={{width:'100%',accentColor:'#55c8df'}}/>
@@ -639,12 +639,11 @@ function PhysicsDisplay({ experiment }: { experiment:ExperimentId }) {
   });
   const graphPath=graphPoints.map((point,index)=>(index===0?'M ':'L ')+point).join(' ');
   const units=mode==='s'?(experiment==='rotation'?'rad':'m'):mode==='v'?(experiment==='rotation'?'rad/s':'m/s'):(experiment==='rotation'?'rad/s²':'m/s²');
-  const names:Record<ExperimentId,string>={'incline':'Qiya tekislik','air-track':'Havo relsi','projectile':'Otish','free-fall':'Erkin tushish','rotation':'Aylanish'};
   const modes=[{id:'s' as const,label:'s(t)'},{id:'v' as const,label:'v(t)'},{id:'a' as const,label:'a(t)'}];
   const error=latest.theoreticalA!==undefined&&Math.abs(latest.theoreticalA)>0.001?Math.abs(latest.a-latest.theoreticalA)/Math.abs(latest.theoreticalA)*100:0;
   return <group>
     <Html position={[2.92,2.12,-2.80]} center distanceFactor={7} transform occlude>
-      <div className="monitor-analytics" style={{width:320,padding:11,borderRadius:12,background:'linear-gradient(145deg,#101d2b,#172b3b)',border:'1px solid #5d8798',color:'#eaf6fb',boxShadow:'0 12px 34px #0009',fontFamily:'Inter,Arial,sans-serif',pointerEvents:'auto'}}>
+      <div className="monitor-analytics" style={{width:205,padding:7,borderRadius:12,background:'linear-gradient(145deg,#101d2b,#172b3b)',border:'1px solid #5d8798',color:'#eaf6fb',boxShadow:'0 12px 34px #0009',fontFamily:'Inter,Arial,sans-serif',pointerEvents:'auto'}}>
         <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:7}}>
           <div style={{fontSize:11,fontWeight:800,letterSpacing:1}}>MEXANIKA · JONLI TAHLIL</div>
           <span style={{fontSize:9,color:samples.length?'#79dfbd':'#d5b878'}}>● {samples.length?'LIVE':'KUTISH'}</span>
@@ -713,7 +712,7 @@ function LabRoom({ canControl, activeExperiment, setActiveExperiment, onMonitorC
       <mesh position={[0,0.755,0.01]}><boxGeometry args={[2.52,0.035,0.10]}/><meshStandardMaterial color="#566574" metalness={0.72}/></mesh>
       <mesh position={[0,-0.755,0.01]}><boxGeometry args={[2.52,0.035,0.10]}/><meshStandardMaterial color="#566574" metalness={0.72}/></mesh>
     </group>
-    <Html position={[2.22,2.12,-2.80]} center distanceFactor={7} transform occlude>
+    <Html position={[2.22,2.69,-2.80]} center distanceFactor={7} transform occlude>
       <nav className="monitor-tabs" aria-label="Tajriba tanlash">
         {([{id:'incline',label:'Qiya tekislik'},{id:'air-track',label:'Havo relsi'},{id:'projectile',label:'Otish'},{id:'free-fall',label:'Erkin tushish'},{id:'rotation',label:'Aylanish'}] as {id:ExperimentId;label:string}[]).map(item=><button key={item.id} className={activeExperiment===item.id?'active':''} onClick={()=>setActiveExperiment(item.id)}>{item.label}</button>)}
         {monitorFocused&&<button className="monitor-back" onClick={()=>onMonitorClick()}>← Orqaga</button>}
@@ -769,7 +768,7 @@ function CameraRig({ teacherRef, yaw, monitorFocused }: { teacherRef: { current:
   const { camera } = useThree();
   useFrame(({ clock }, delta) => {
     if (monitorFocused) {
-      const monitorPosition = new THREE.Vector3(-5.78,2.12,-5.05);
+      const monitorPosition = new THREE.Vector3(-5.78,2.12,-5.72);
       const monitorTarget = new THREE.Vector3(-5.78,2.12,-7.88);
       camera.position.lerp(monitorPosition,1-Math.exp(-delta*5));
       camera.lookAt(monitorTarget);
