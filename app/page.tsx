@@ -71,7 +71,7 @@ function Teacher({ destination, teacherRef, movement, yaw }: { destination: [num
       const distance = Math.hypot(dx, dz);
       if (distance > 0.14) {
         walking = true;
-        const step = Math.min(distance, speed * Math.min(delta, 0.15));
+        const step = Math.min(distance, speed * delta);
         const nextX = position.x + (dx / distance) * step;
         const nextZ = position.z + (dz / distance) * step;
         if (isWalkablePosition(nextX, position.z)) position.x = nextX;
