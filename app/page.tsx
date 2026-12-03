@@ -95,7 +95,44 @@ function PendulumExperiment({ running, resetToken }: { running: boolean; resetTo
   </group>;
 }
 
-function LabRoom({ pendulumRunning, resetToken }: { pendulumRunning: boolean; resetToken: number }) {
+function MicroscopeExperiment({ objective, focus, illumination }: { objective:number; focus:number; illumination:number }) {
+  const turret = useRef<THREE.Group>(null);
+  const stage = useRef<THREE.Group>(null);
+  const lamp = useRef<THREE.PointLight>(null);
+  const targetAngle = useMemo(() => -((([4,10,40,100].indexOf(objective)) * Math.PI) / 7), [objective]);
+  useFrame((_, delta) => {
+    if (turret.current) turret.current.rotation.y = THREE.MathUtils.damp(turret.current.rotation.y, targetAngle, 5, delta);
+    if (stage.current) stage.current.position.y = THREE.MathUtils.damp(stage.current.position.y, 0.98 + (focus / 100) * 0.12, 5, delta);
+    if (lamp.current) lamp.current.intensity = THREE.MathUtils.damp(lamp.current.intensity, illumination / 100 * 2.4, 5, delta);
+  });
+  return <group position={[-1.8,0.88,-1.6]}>
+    <mesh position={[0,-0.72,0]} rotation={[0,0,-0.04]} castShadow><boxGeometry args={[0.9,0.12,0.62]}/><meshStandardMaterial color="#34445a" metalness={0.68} roughness={0.3}/></mesh>
+    <mesh position={[0.16,-0.62,-0.02]} rotation={[0,0,-0.12]} castShadow><boxGeometry args={[0.14,1.18,0.15]}/><meshStandardMaterial color="#73849a" metalness={0.82} roughness={0.24}/></mesh>
+    <mesh position={[0.1,-0.02,0.02]} rotation={[0,0,-0.12]} castShadow><boxGeometry args={[0.62,0.14,0.16]}/><meshStandardMaterial color="#53657c" metalness={0.8}/></mesh>
+    <mesh position={[0.02,0.42,0.02]} rotation={[0,0,-0.12]} castShadow><cylinderGeometry args={[0.13,0.17,0.72,24]}/><meshStandardMaterial color="#52677f" metalness={0.84} roughness={0.22}/></mesh>
+    <mesh position={[-0.025,0.81,0.02]} rotation={[0,0,-0.12]}><cylinderGeometry args={[0.18,0.14,0.12,24]}/><meshStandardMaterial color="#1c293b" metalness={0.55}/></mesh>
+    <mesh position={[-0.025,0.89,0.02]} rotation={[0,0,-0.12]}><cylinderGeometry args={[0.12,0.12,0.08,24]}/><meshStandardMaterial color="#a9d8f2" metalness={0.25} roughness={0.12} transparent opacity={0.8}/></mesh>
+    <group ref={turret} position={[-0.02,-0.06,0.02]}>
+      {[0,1,2,3].map((index)=><group key={index} rotation={[0,index*Math.PI/2,0]}>
+        <mesh position={[0,-0.23,0.24]} rotation={[0.12,0,0]}><cylinderGeometry args={[0.045,0.065,0.28,16]}/><meshStandardMaterial color="#aab7c7" metalness={0.9} roughness={0.2}/></mesh>
+        <mesh position={[0,-0.39,0.24]}><cylinderGeometry args={[0.052,0.052,0.06,16]}/><meshStandardMaterial color="#8ed8f2" emissive="#3c9bbd" emissiveIntensity={0.18}/></mesh>
+      </group>)}
+    </group>
+    <group ref={stage} position={[0,-0.12,0.02]}>
+      <mesh position={[0,0,0]} castShadow><boxGeometry args={[0.72,0.075,0.52]}/><meshStandardMaterial color="#202e43" metalness={0.65}/></mesh>
+      <mesh position={[0,0.045,0]}><boxGeometry args={[0.28,0.012,0.2]}/><meshStandardMaterial color="#8ec9d9" transparent opacity={0.72} roughness={0.12}/></mesh>
+      <mesh position={[0,0.055,0]}><circleGeometry args={[0.075,32]}/><meshBasicMaterial color="#d4a7ff" transparent opacity={0.65}/></mesh>
+      {[-0.26,0.26].map(x=><mesh key={x} position={[x,0.055,0]}><boxGeometry args={[0.035,0.035,0.22]}/><meshStandardMaterial color="#b5c2d3" metalness={0.75}/></mesh>)}
+    </group>
+    <mesh position={[0,-0.27,0.02]}><cylinderGeometry args={[0.16,0.19,0.2,24]}/><meshStandardMaterial color="#28384d" metalness={0.7}/></mesh>
+    <pointLight ref={lamp} position={[0,-0.14,0.02]} color="#a8e8ff" intensity={illumination/100*2.4} distance={1.8}/>
+    <mesh position={[0,-0.2,0.02]}><cylinderGeometry args={[0.12,0.1,0.025,24]}/><meshBasicMaterial color="#a8e8ff" transparent opacity={illumination/180}/></mesh>
+    <mesh position={[0.48,-0.45,0.04]} rotation={[0,0,Math.PI/2]}><cylinderGeometry args={[0.09,0.09,0.09,20]}/><meshStandardMaterial color="#9aaabd" metalness={0.8}/></mesh>
+    <Text position={[0.55,-0.63,0.08]} fontSize={0.07} color="#dce8f7" anchorX="left">MICROSCOPE</Text>
+  </group>;
+}
+
+function LabRoom({ pendulumRunning, resetToken, microscopeObjective, microscopeFocus, microscopeLight }: { pendulumRunning: boolean; resetToken: number; microscopeObjective:number; microscopeFocus:number; microscopeLight:number }) {
   return <group position={[-8,0,-5]}>
     <mesh position={[0,1.55,-3]}><boxGeometry args={[8,3.1,0.18]}/><meshStandardMaterial color="#dce5ef"/></mesh>
     <mesh position={[-3.9,1.55,0]}><boxGeometry args={[0.18,3.1,6]}/><meshStandardMaterial color="#cbd7e5"/></mesh>
@@ -109,6 +146,7 @@ function LabRoom({ pendulumRunning, resetToken }: { pendulumRunning: boolean; re
     <mesh position={[1.8,1.18,-1.6]}><cylinderGeometry args={[0.13,0.17,0.36,24]}/><meshStandardMaterial color="#b3a0ff" transparent opacity={0.72}/></mesh>
     <mesh position={[0,1.18,-1.4]}><boxGeometry args={[0.65,0.42,0.45]}/><meshStandardMaterial color="#26344a" metalness={0.4}/></mesh>
     <PendulumExperiment running={pendulumRunning} resetToken={resetToken}/>
+    <MicroscopeExperiment objective={microscopeObjective} focus={microscopeFocus} illumination={microscopeLight}/>
   </group>;
 }
 
@@ -130,7 +168,7 @@ function CameraRig({ teacherRef }: { teacherRef: { current: THREE.Group | null }
   return null;
 }
 
-function CorridorScene({ selected, pendulumRunning, resetToken }: { selected:boolean; pendulumRunning:boolean; resetToken:number }) {
+function CorridorScene({ selected, pendulumRunning, resetToken, microscopeObjective, microscopeFocus, microscopeLight }: { selected:boolean; pendulumRunning:boolean; resetToken:number; microscopeObjective:number; microscopeFocus:number; microscopeLight:number }) {
   const destination:[number,number,number] = selected ? [-5.5,0,-3] : [0,0,10];
   const teacherRef = useRef<THREE.Group>(null);
   return <>
@@ -148,7 +186,7 @@ function CorridorScene({ selected, pendulumRunning, resetToken }: { selected:boo
       <mesh position={[0,3.12,z]}><boxGeometry args={[1.2,0.035,0.18]}/><meshStandardMaterial color="#f3d58b" emissive="#f3d58b" emissiveIntensity={0.8}/></mesh>
     </group>)}
     {[-12,-6,0,6,12].map(z=><group key={z}><mesh position={[-2.2,3.05,z]}><boxGeometry args={[1.2,0.045,1.1]}/><meshStandardMaterial color="#fff0c8" emissive="#ffe5ad" emissiveIntensity={0.7}/></mesh><mesh position={[2.2,3.05,z]}><boxGeometry args={[1.2,0.045,1.1]}/><meshStandardMaterial color="#fff0c8" emissive="#ffe5ad" emissiveIntensity={0.7}/></mesh></group>)}
-    <LabRoom pendulumRunning={pendulumRunning} resetToken={resetToken}/>
+    <LabRoom pendulumRunning={pendulumRunning} resetToken={resetToken} microscopeObjective={microscopeObjective} microscopeFocus={microscopeFocus} microscopeLight={microscopeLight}/>
     <Teacher destination={destination} teacherRef={teacherRef}/>
     <CameraRig teacherRef={teacherRef}/>
     <Environment preset="warehouse"/>
@@ -162,6 +200,9 @@ export default function Home() {
   const [immersive,setImmersive] = useState(false);
   const [pendulumRunning,setPendulumRunning] = useState(true);
   const [pendulumResetToken,setPendulumResetToken] = useState(0);
+  const [microscopeObjective,setMicroscopeObjective] = useState(10);
+  const [microscopeFocus,setMicroscopeFocus] = useState(50);
+  const [microscopeLight,setMicroscopeLight] = useState(65);
   const filtered = topics.filter(t=>t.title.toLowerCase().includes(query.toLowerCase()));
   function chooseTopic(topic:typeof topics[number]) { setActiveTopic(topic); setSelected(true); setQuery(topic.title); }
   return <>
@@ -178,7 +219,7 @@ export default function Home() {
         <div className="immersive-search"><label htmlFor="topic-search">MAVZUNI TANLANG</label><input id="topic-search" aria-label="Mavzu qidirish" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Masalan: Mexanik harakat..." />{query && <button className="clear" onClick={()=>{setQuery('');setSelected(false);setActiveTopic(null)}}>Tozalash</button>}</div>
         {query && <div className="immersive-results">{filtered.length ? filtered.map(topic=><button key={topic.id} className="result" onClick={()=>chooseTopic(topic)}><span>{topic.title}</span><small>{topic.room} ↗</small></button>) : <div className="no-results">Bu mavzu hozircha topilmadi.</div>}</div>}
       </div>
-      <div className="immersive-stage"><div className="viewport-label">3D KORIDOR · UCHINCHI SHAXS KO‘RINISHI</div><div className="simulation-controls" aria-label="Mayatnik tajribasi boshqaruvi"><span>MAYATNIK</span><button onClick={()=>setPendulumRunning(value=>!value)}>{pendulumRunning ? 'Ⅱ To‘xtatish' : '▶ Davom ettirish'}</button><button onClick={()=>{setPendulumRunning(false);setPendulumResetToken(value=>value+1)}}>↺ Qayta</button></div><Canvas shadows camera={{position:[0,4,16],fov:62}}><CorridorScene selected={selected} pendulumRunning={pendulumRunning} resetToken={pendulumResetToken}/></Canvas><div className="hint">Kamera ustoz ortidan avtomatik kuzatadi · qo‘lda aylantirish va zoom o‘chirilgan</div><div className="teacher-caption"><span className="avatar-dot">U</span><span><b>{selected ? 'Ustoz xonangiz oldida' : 'Ustoz sizni kutmoqda'}</b><small>{activeTopic ? activeTopic.title : 'Mavzuni qidiruvdan tanlang'}</small></span></div></div>
+      <div className="immersive-stage"><div className="viewport-label">3D KORIDOR · UCHINCHI SHAXS KO‘RINISHI</div><div className="simulation-controls" aria-label="Tajriba boshqaruvi"><div className="sim-control-group"><span>MAYATNIK</span><button onClick={()=>setPendulumRunning(value=>!value)}>{pendulumRunning ? 'Ⅱ' : '▶'}</button><button onClick={()=>{setPendulumRunning(false);setPendulumResetToken(value=>value+1)}}>↺</button></div><div className="sim-control-group microscope-controls"><span>MIKROSKOP</span><select aria-label="Obyektiv kattalashtirishi" value={microscopeObjective} onChange={event=>setMicroscopeObjective(Number(event.target.value))}><option value={4}>4×</option><option value={10}>10×</option><option value={40}>40×</option><option value={100}>100×</option></select><label title="Fokus"><small>F</small><input aria-label="Mikroskop fokus sozlamasi" type="range" min="0" max="100" value={microscopeFocus} onChange={event=>setMicroscopeFocus(Number(event.target.value))}/></label><label title="Yoritish"><small>☼</small><input aria-label="Mikroskop yoritishi" type="range" min="0" max="100" value={microscopeLight} onChange={event=>setMicroscopeLight(Number(event.target.value))}/></label></div></div><Canvas shadows camera={{position:[0,4,16],fov:62}}><CorridorScene selected={selected} pendulumRunning={pendulumRunning} resetToken={pendulumResetToken} microscopeObjective={microscopeObjective} microscopeFocus={microscopeFocus} microscopeLight={microscopeLight}/></Canvas><div className="hint">Kamera ustoz ortidan avtomatik kuzatadi · qo‘lda aylantirish va zoom o‘chirilgan</div><div className="teacher-caption"><span className="avatar-dot">U</span><span><b>{selected ? 'Ustoz xonangiz oldida' : 'Ustoz sizni kutmoqda'}</b><small>{activeTopic ? activeTopic.title : 'Mavzuni qidiruvdan tanlang'}</small></span></div></div>
       <div className="immersive-footer"><span>3D TAJRIBA MUHITI</span><span>TAJRIBALAR O‘QITUVCHI NAZORATIDA</span></div>
     </section>}
   </>;
