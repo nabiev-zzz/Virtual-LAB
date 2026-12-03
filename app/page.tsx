@@ -235,7 +235,7 @@ function InclineExperiment() {
   const stateRef = useRef<MotionState>({ position: 0, velocity: 0 });
   const accumulator = useRef(0);
   const angleRadians = THREE.MathUtils.degToRad(angle);
-  const theoreticalAcceleration = GRAVITY * (Math.sin(angleRadians) - friction * Math.cos(angleRadians));
+  const theoreticalAcceleration = Math.max(0, GRAVITY * (Math.sin(angleRadians) - friction * Math.cos(angleRadians)));
   useFrame((_, delta) => {
     if (!running) return;
     accumulator.current += Math.min(delta, 0.05);
