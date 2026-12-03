@@ -461,6 +461,50 @@ function RotationExperiment() {
   </group>;
 }
 
+function FreeFallExperiment() {
+  const [running,setRunning]=useState(false);
+  const [height,setHeight]=useState(0.72);
+  const [elapsed,setElapsed]=useState(0);
+  const ball=useRef<THREE.Group>(null);
+  const velocity=useRef(0);
+  const position=useRef(0);
+  const accumulator=useRef(0);
+  useFrame((_,delta)=>{
+    if(!running)return;
+    accumulator.current+=Math.min(delta,0.05);
+    let steps=0;
+    while(accumulator.current>=PHYSICS_DT&&steps<12){
+      velocity.current+=GRAVITY*PHYSICS_DT;
+      position.current+=velocity.current*PHYSICS_DT;
+      accumulator.current-=PHYSICS_DT;steps++;
+      if(position.current>=height){position.current=height;velocity.current=0;setRunning(false);break;}
+    }
+    if(ball.current)ball.current.position.y=-position.current;
+    if(steps>0)setElapsed(value=>value+steps*PHYSICS_DT);
+  });
+  const reset=()=>{position.current=0;velocity.current=0;accumulator.current=0;if(ball.current)ball.current.position.y=0;setElapsed(0);setRunning(false);};
+  const theoreticalTime=Math.sqrt(2*height/GRAVITY);
+  return <group position={[0.48,1.76,0.485]}>
+    <group ref={ball}>
+      <mesh castShadow><sphereGeometry args={[0.055,18,16]}/><meshStandardMaterial color="#c9d5dc" metalness={0.8} roughness={0.22}/></mesh>
+    </group>
+    <Html position={[0.55,0.24,0.18]} center distanceFactor={7}>
+      <div style={{width:220,padding:10,borderRadius:11,background:'rgba(12,25,39,.96)',border:'1px solid #4c8094',color:'#edf6fa',fontFamily:'Inter,Arial,sans-serif'}}>
+        <b style={{fontSize:11}}>Elektromagnitli erkin tushish</b>
+        <label style={{display:'flex',justifyContent:'space-between',fontSize:10,marginTop:7}}>Balandlik <b>{height.toFixed(2)} m</b></label>
+        <input type="range" min="0.25" max="0.8" step="0.05" value={height} onChange={e=>{setHeight(Number(e.target.value));reset();}} style={{width:'100%',accentColor:'#55c8df'}}/>
+        <div style={{display:'flex',gap:6,marginTop:8}}>
+          <button onClick={()=>{reset();setRunning(true);}} style={{flex:1,padding:7,border:0,borderRadius:7,background:'#1e8293',color:'white',fontWeight:700}}>Tushirish</button>
+          <button onClick={reset} style={{padding:7,border:'1px solid #567181',borderRadius:7,background:'#203548',color:'white'}}>Qayta</button>
+        </div>
+        <div style={{display:'flex',justifyContent:'space-between',fontSize:10,marginTop:8}}><span>t o‘lchangan</span><b>{elapsed.toFixed(3)} s</b></div>
+        <div style={{display:'flex',justifyContent:'space-between',fontSize:10,marginTop:4}}><span>t nazariy</span><b>{theoreticalTime.toFixed(3)} s</b></div>
+        <div style={{fontSize:8,color:'#7f9baa',marginTop:6}}>g = 9.81 m/s² · dt = 1/240 s</div>
+      </div>
+    </Html>
+  </group>;
+}
+
 function MechanicalTableKit() {
   const [selectedStation,setSelectedStation] = useState<string|null>(null);
   const steel = <meshStandardMaterial color="#8796a5" metalness={0.78} roughness={0.28}/>;
@@ -506,7 +550,7 @@ function MechanicalTableKit() {
       <mesh position={[0.48,1.43,0.38]}><boxGeometry args={[0.07,0.95,0.07]}/>{steel}</mesh>
       <mesh position={[0.48,1.94,0.38]}><boxGeometry args={[0.32,0.12,0.18]}/><meshStandardMaterial color="#334b61" metalness={0.72}/></mesh>
       <mesh position={[0.48,1.86,0.485]}><cylinderGeometry args={[0.075,0.075,0.05,20]}/><meshStandardMaterial color="#d79c45" metalness={0.72}/></mesh>
-      <mesh position={[0.48,1.76,0.485]}><sphereGeometry args={[0.055,18,16]}/><meshStandardMaterial color="#c9d5dc" metalness={0.8}/></mesh>
+      <FreeFallExperiment/>
       <mesh position={[0.48,0.99,0.38]}><boxGeometry args={[0.34,0.05,0.22]}/><meshStandardMaterial color="#43586a" metalness={0.65}/></mesh>
     </group>
     <group position={[-2.25,0.9475,-0.7]}>
