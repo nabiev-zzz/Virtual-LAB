@@ -222,7 +222,7 @@ function StationBench({ position, tone = '#f1f3f4' }: { position:[number,number,
     <mesh position={[0,0.9,0]} castShadow receiveShadow><boxGeometry args={[1.8,0.12,1.5]}/><meshStandardMaterial color={tone} metalness={0.08} roughness={0.34}/></mesh>
     {[-0.81,0.81].map(x=>[-0.66,0.66].map(z=><mesh key={x+':'+z} position={[x,0.43,z]} castShadow><boxGeometry args={[0.055,0.86,0.055]}/><meshStandardMaterial color='#87939b' metalness={0.82} roughness={0.25}/></mesh>))}
     <mesh position={[0,0.28,0]}><boxGeometry args={[1.62,0.055,1.32]}/><meshStandardMaterial color='#687681' metalness={0.78} roughness={0.3}/></mesh>
-    {[-0.745,0.745].map(z=><mesh key={z} position={[0,0.825,z]}><boxGeometry args={[1.68,0.018,0.018]}/><meshStandardMaterial color='#37b8f4' emissive='#159ce8' emissiveIntensity={0.85}/></mesh>)}
+    {[-0.745,0.745].map(z=><mesh key={z} position={[0,0.825,z]}><boxGeometry args={[1.68,0.018,0.018]}/><meshStandardMaterial color='#37c4f7' emissive='#159ce8' emissiveIntensity={1.1}/></mesh>)}
   </group>;
 }
 function MechanicalTableKit() {
@@ -391,16 +391,16 @@ function PhysicsDisplay() {
 function LabRoom() {
   return <group position={[-8,0,-5]}>
     {/* Exact room envelope: 8 m x 6 m x 3.2 m; floor level is y=0. */}
-    <mesh position={[0,-0.06,0]} receiveShadow><boxGeometry args={[8,0.12,6]}/><meshStandardMaterial color="#68777a" roughness={0.82}/></mesh>
-    <mesh position={[0,3.16,0]}><boxGeometry args={[8,0.08,6]}/><meshStandardMaterial color="#e9ece5" roughness={0.92}/></mesh>
+    <mesh position={[0,-0.06,0]} receiveShadow><boxGeometry args={[8,0.12,6]}/><meshStandardMaterial color="#879395" metalness={0.08} roughness={0.42}/></mesh>
+    <mesh position={[0,3.16,0]}><boxGeometry args={[8,0.08,6]}/><meshStandardMaterial color="#e9ece5" roughness={0.82}/></mesh>
     <mesh position={[0,1.6,-2.98]} receiveShadow><boxGeometry args={[8,3.2,0.08]}/><meshStandardMaterial color="#dce3dc" roughness={0.9}/></mesh>
     <mesh position={[0,0.66,-2.92]}><boxGeometry args={[7.9,1.28,0.035]}/><meshStandardMaterial color="#536e6d" roughness={0.86}/></mesh>
-    <mesh position={[-3.98,1.6,0]}><boxGeometry args={[0.08,3.2,6]}/><meshStandardMaterial color="#dce3dc" roughness={0.9}/></mesh>
-    <mesh position={[3.98,1.6,-0.95]}><boxGeometry args={[0.08,3.2,4.1]}/><meshStandardMaterial color="#dce3dc" roughness={0.9}/></mesh>
-    <mesh position={[3.98,1.6,2.95]}><boxGeometry args={[0.08,3.2,0.1]}/><meshStandardMaterial color="#dce3dc" roughness={0.9}/></mesh>
+    <mesh position={[-3.98,1.6,0]}><boxGeometry args={[0.08,3.2,6]}/><meshStandardMaterial color="#dce3dc" roughness={0.78}/></mesh>
+    <mesh position={[3.98,1.6,-0.95]}><boxGeometry args={[0.08,3.2,4.1]}/><meshStandardMaterial color="#dce3dc" roughness={0.78}/></mesh>
+    <mesh position={[3.98,1.6,2.95]}><boxGeometry args={[0.08,3.2,0.1]}/><meshStandardMaterial color="#dce3dc" roughness={0.78}/></mesh>
     {/* Left-wall daylight windows, with frame, sill and mullions. */}
     <group position={[-3.91,2.05,-0.25]} rotation={[0,Math.PI/2,0]}>
-      <mesh><boxGeometry args={[2.5,1.25,0.045]}/><meshStandardMaterial color="#9fc9d2" roughness={0.2} metalness={0.12} transparent opacity={0.78}/></mesh>
+      <mesh><boxGeometry args={[2.5,1.25,0.045]}/><meshPhysicalMaterial color="#a9d8e5" roughness={0.12} metalness={0.04} transmission={0.38} transparent opacity={0.72}/></mesh>
       <mesh position={[0,0,-0.035]}><boxGeometry args={[2.62,1.37,0.06]}/><meshStandardMaterial color="#f0eee3" roughness={0.52}/></mesh>
       <mesh position={[0,0,0.045]}><boxGeometry args={[0.035,1.28,0.025]}/><meshStandardMaterial color="#617a7a" metalness={0.45}/></mesh>
       <mesh position={[0,0,0.045]}><boxGeometry args={[2.55,0.035,0.025]}/><meshStandardMaterial color="#617a7a" metalness={0.45}/></mesh>
@@ -421,7 +421,7 @@ function LabRoom() {
     {/* Right wall instrument cabinet with glass doors and shelves. */}
     <group position={[3.55,0,-0.95]}>
       <mesh position={[0,1.0,0]} castShadow><boxGeometry args={[0.82,2.0,2.25]}/><meshStandardMaterial color="#345454" roughness={0.58}/></mesh>
-      <mesh position={[-0.42,1.0,0]}><boxGeometry args={[0.025,1.76,2.05]}/><meshStandardMaterial color="#a9cbd0" transparent opacity={0.28} roughness={0.22}/></mesh>
+      <mesh position={[-0.42,1.0,0]}><boxGeometry args={[0.025,1.76,2.05]}/><meshPhysicalMaterial color="#b9dce2" transparent opacity={0.34} transmission={0.72} thickness={0.025} roughness={0.08} metalness={0.04}/></mesh>
       {[-0.55,0,0.55].map(z=><mesh key={z} position={[-0.44,1.0,z]}><boxGeometry args={[0.035,1.82,0.025]}/><meshStandardMaterial color="#c5d4d0" metalness={0.35}/></mesh>)}
       {[0.42,0.92,1.42].map(y=><mesh key={y} position={[-0.02,y,0]}><boxGeometry args={[0.72,0.035,2.12]}/><meshStandardMaterial color="#b4a080" roughness={0.6}/></mesh>)}
       <mesh position={[-0.46,1.0,0.96]}><sphereGeometry args={[0.035,12,12]}/><meshStandardMaterial color="#d8b46d" metalness={0.8}/></mesh>
