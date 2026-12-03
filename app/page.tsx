@@ -301,7 +301,7 @@ function InclineExperiment({ canControl, active }: { canControl:boolean; active:
     </group>
     <mesh position={[0.38,0.09,0]}><boxGeometry args={[0.08,0.18,0.08]}/><meshStandardMaterial color="#596b7b" metalness={0.7}/></mesh>
     <mesh position={[0.38,0.2,0]}><cylinderGeometry args={[0.13,0.13,0.025,20]}/><meshStandardMaterial color="#d1d9df" metalness={0.8}/></mesh>
-    {active && <Html position={[1.42,2.12,-2.80]} center distanceFactor={7} transform occlude>
+    {active && <Html position={[4.22,1.16,-1.65]} center distanceFactor={7} transform occlude>
       <fieldset disabled={!canControl} style={{border:0,padding:0,margin:0,minWidth:0}}>
       <div className="monitor-controls" style={{width:205,padding:11,borderRadius:12,background:'rgba(12,25,39,.96)',border:'1px solid #4c8094',color:'#edf6fa',fontFamily:'Inter,Arial,sans-serif',boxShadow:'0 10px 28px #0008'}}>
         <div style={{fontSize:11,fontWeight:800,letterSpacing:1,marginBottom:8}}>Qiya tekislik · RK4</div>
@@ -384,7 +384,7 @@ function AirTrackExperiment({ canControl, active }: { canControl:boolean; active
       <mesh position={[0,0.49,0]}><boxGeometry args={[0.12,0.035,0.18]}/><meshStandardMaterial color="#e0a84f"/></mesh>
       <mesh position={[0,0.25,0.095]}><sphereGeometry args={[0.035,12,12]}/><meshStandardMaterial color="#73d7ed" emissive="#36b7d5" emissiveIntensity={0.5}/></mesh>
     </group>)}
-    {active && <Html position={[1.42,2.12,-2.80]} center distanceFactor={7} transform occlude>
+    {active && <Html position={[2.22,1.16,-1.65]} center distanceFactor={7} transform occlude>
       <fieldset disabled={!canControl} style={{border:0,padding:0,margin:0,minWidth:0}}>
       <div className="monitor-controls" style={{width:205,padding:10,borderRadius:11,background:'rgba(12,25,39,.96)',border:'1px solid #4c8094',color:'#edf6fa',fontFamily:'Inter,Arial,sans-serif'}}>
         <b style={{fontSize:11}}>Havo yostiqli rels · dinamika</b>
@@ -464,7 +464,7 @@ function ProjectileExperiment({ canControl, active }: { canControl:boolean; acti
     <Line points={[new THREE.Vector3(state.current.x,state.current.y+0.2,0.16),new THREE.Vector3(state.current.x+vectorState.vx*0.12,state.current.y+0.2+vectorState.vy*0.12,0.16)]} color="#66e0bd" lineWidth={2.5}/>
     <Line points={[new THREE.Vector3(state.current.x,state.current.y+0.2,0.16),new THREE.Vector3(state.current.x,state.current.y+0.2-0.28,0.16)]} color="#f0b45b" lineWidth={2.5}/>
     <group ref={ball} position={[0,0.2,0.16]}><mesh castShadow><sphereGeometry args={[0.055,18,16]}/><meshStandardMaterial color="#f0ad4c" metalness={0.5} roughness={0.28}/></mesh></group>
-    {active && <Html position={[1.42,2.12,-2.80]} center distanceFactor={7} transform occlude>
+    {active && <Html position={[4.57,1.165,-3.95]} center distanceFactor={7} transform occlude>
       <fieldset disabled={!canControl} style={{border:0,padding:0,margin:0,minWidth:0}}>
       <div className="monitor-controls" style={{width:205,padding:10,borderRadius:11,background:'rgba(12,25,39,.96)',border:'1px solid #4c8094',color:'#edf6fa',fontFamily:'Inter,Arial,sans-serif'}}>
         <b style={{fontSize:11}}>Gorizontalga burchak ostida otish</b>
@@ -510,7 +510,7 @@ function RotationExperiment({ canControl, active }: { canControl:boolean; active
       {Array.from({length:24},(_,i)=><mesh key={i} position={[Math.cos(i*Math.PI/12)*0.34,0.147,Math.sin(i*Math.PI/12)*0.34]}><boxGeometry args={[0.012,0.012,0.045]}/><meshStandardMaterial color="#334454"/></mesh>)}
       <mesh position={[0.19,0.19,0]}><sphereGeometry args={[0.055,16,16]}/><meshStandardMaterial color="#bd664e" roughness={0.4}/></mesh>
     </group>
-    {active && <Html position={[1.42,2.12,-2.80]} center distanceFactor={7} transform occlude>
+    {active && <Html position={[0.22,1.195,-3.65]} center distanceFactor={7} transform occlude>
       <fieldset disabled={!canControl} style={{border:0,padding:0,margin:0,minWidth:0}}>
       <div className="monitor-controls" style={{width:205,padding:10,borderRadius:11,background:'rgba(12,25,39,.96)',border:'1px solid #4c8094',color:'#edf6fa',fontFamily:'Inter,Arial,sans-serif'}}>
         <b style={{fontSize:11}}>Aylanma harakat</b>
@@ -554,7 +554,7 @@ function FreeFallExperiment({ canControl, active }: { canControl:boolean; active
     <group ref={ball}>
       <mesh castShadow><sphereGeometry args={[0.055,18,16]}/><meshStandardMaterial color="#c9d5dc" metalness={0.8} roughness={0.22}/></mesh>
     </group>
-    {active && <Html position={[1.42,2.12,-2.80]} center distanceFactor={7} transform occlude>
+    {active && <Html position={[3.74,0.36,-4.435]} center distanceFactor={7} transform occlude>
       <fieldset disabled={!canControl} style={{border:0,padding:0,margin:0,minWidth:0}}>
       <div className="monitor-controls" style={{width:205,padding:10,borderRadius:11,background:'rgba(12,25,39,.96)',border:'1px solid #4c8094',color:'#edf6fa',fontFamily:'Inter,Arial,sans-serif'}}>
         <b style={{fontSize:11}}>Elektromagnitli erkin tushish</b>
