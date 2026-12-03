@@ -16,7 +16,8 @@ export function inclineAcceleration(velocity: number, p: InclineParameters): num
   const g = p.gravity ?? GRAVITY;
   const normal = Math.cos(p.angleRadians) * g;
   const gravityAlongTrack = Math.sin(p.angleRadians) * g;
-  const kineticFriction = p.frictionCoefficient * normal;
+  const frictionDirection = Math.abs(velocity) > 1e-7 ? Math.sign(velocity) : Math.sign(gravityAlongTrack);
+  const kineticFriction = p.frictionCoefficient * normal * frictionDirection;
   const drag = (p.quadraticDrag / Math.max(p.massKg, 0.001)) * velocity * Math.abs(velocity);
   return gravityAlongTrack - kineticFriction - drag;
 }
@@ -52,4 +53,23 @@ export function integrateInclineFrame(
     steps += 1;
   }
   return state;
+}
+
+export type ProjectileState = { x: number; y: number; vx: number; vy: number };
+export function rk4ProjectileStep(state: ProjectileState, dt: number, gravity = GRAVITY): ProjectileState {
+  const derivative = (s: ProjectileState) => ({ x: s.vx, y: s.vy, vx: 0, vy: -gravity });
+  const add = (s: ProjectileState, d: ReturnType<typeof derivative>, scale: number): ProjectileState => ({
+    x: s.x + d.x * scale, y: s.y + d.y * scale,
+    vx: s.vx + d.vx * scale, vy: s.vy + d.vy * scale,
+  });
+  const k1 = derivative(state);
+  const k2 = derivative(add(state, k1, dt / 2));
+  const k3 = derivative(add(state, k2, dt / 2));
+  const k4 = derivative(add(state, k3, dt));
+  return {
+    x: state.x + dt / 6 * (k1.x + 2*k2.x + 2*k3.x + k4.x),
+    y: state.y + dt / 6 * (k1.y + 2*k2.y + 2*k3.y + k4.y),
+    vx: state.vx + dt / 6 * (k1.vx + 2*k2.vx + 2*k3.vx + k4.vx),
+    vy: state.vy + dt / 6 * (k1.vy + 2*k2.vy + 2*k3.vy + k4.vy),
+  };
 }
