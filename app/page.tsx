@@ -841,11 +841,16 @@ function CameraRig({ teacherRef, roomRef, yaw, onYawChange, movement, monitorFoc
           THREE.MathUtils.clamp(monitorTarget.y, safeMinY, safeMaxY),
           THREE.MathUtils.clamp(monitorTarget.z + (aspect < 1 ? 3.8 : 3.2), safeMinZ, safeMaxZ)
         );
-        perspectiveCamera.fov = aspect < 1 ? 76 : 45;
+        const monitorFov = aspect < 1 ? 76 : 45;
+        if (Math.abs(perspectiveCamera.fov - monitorFov) > 0.01) {
+          perspectiveCamera.fov = monitorFov;
+          perspectiveCamera.updateProjectionMatrix();
+        }
         camera.position.lerp(monitorPosition, 1 - Math.exp(-delta * 6));
         camera.lookAt(monitorTarget);
       } else {
-        const baseFov = aspect < 1 ? 96 : 68;
+        // Portrait needs a wide vertical FOV; landscape uses a tighter FOV so the room fills the frame.
+        const baseFov = aspect < 1 ? 96 : 42;
         const desiredFov = THREE.MathUtils.clamp(baseFov / cameraZoom, 42, 108);
         const nextFov = THREE.MathUtils.damp(perspectiveCamera.fov, desiredFov, 6, delta);
         if (Math.abs(perspectiveCamera.fov - nextFov) > 0.01) {
@@ -865,8 +870,10 @@ function CameraRig({ teacherRef, roomRef, yaw, onYawChange, movement, monitorFoc
       roomPosition.current = null;
       roomBounds.current = null;
     }
-    perspectiveCamera.fov = 76;
-    perspectiveCamera.updateProjectionMatrix();
+    if (Math.abs(perspectiveCamera.fov - 76) > 0.01) {
+      perspectiveCamera.fov = 76;
+      perspectiveCamera.updateProjectionMatrix();
+    }
     const teacher = teacherRef.current;
     if (!teacher) return;
     const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
