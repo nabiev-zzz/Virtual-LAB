@@ -16,7 +16,7 @@ function isWalkablePosition(x: number, z: number) {
   if (!inCorridor && !inDoorway && !inLab) return false;
   if (inLab) {
     const stationBenches = [[-10,-6.15],[-8,-6.15],[-10,-3.85],[-6.2,-3.85]] as const;
-    const onBench = stationBenches.some(([cx,cz]) => Math.abs(x-cx)<0.92 && Math.abs(z-cz)<0.78);
+    const onBench = stationBenches.some(([cx,cz]) => Math.abs(x-cx)<0.92 && Math.abs(z-cz)<0.83);
     const cabinet = x > -4.99 && x < -4.05 && z > -7.16 && z < -4.74;
     const safetyCorner = x > -4.96 && x < -4.36 && z > -7.62 && z < -7.02;
     if (onBench || cabinet || safetyCorner) return false;
@@ -219,10 +219,10 @@ function LabStool({ position }: { position:[number,number,number] }) {
 
 function StationBench({ position, tone = '#f1f3f4' }: { position:[number,number,number]; tone?:string }) {
   return <group position={position}>
-    <mesh position={[0,0.9,0]} castShadow receiveShadow><boxGeometry args={[1.8,0.12,1.4]}/><meshStandardMaterial color={tone} metalness={0.08} roughness={0.34}/></mesh>
-    {[-0.81,0.81].map(x=>[-0.61,0.61].map(z=><mesh key={x+':'+z} position={[x,0.43,z]} castShadow><boxGeometry args={[0.055,0.86,0.055]}/><meshStandardMaterial color='#87939b' metalness={0.82} roughness={0.25}/></mesh>))}
-    <mesh position={[0,0.28,0]}><boxGeometry args={[1.62,0.055,1.22]}/><meshStandardMaterial color='#687681' metalness={0.78} roughness={0.3}/></mesh>
-    {[-0.695,0.695].map(z=><mesh key={z} position={[0,0.825,z]}><boxGeometry args={[1.68,0.018,0.018]}/><meshStandardMaterial color='#37b8f4' emissive='#159ce8' emissiveIntensity={0.85}/></mesh>)}
+    <mesh position={[0,0.9,0]} castShadow receiveShadow><boxGeometry args={[1.8,0.12,1.5]}/><meshStandardMaterial color={tone} metalness={0.08} roughness={0.34}/></mesh>
+    {[-0.81,0.81].map(x=>[-0.66,0.66].map(z=><mesh key={x+':'+z} position={[x,0.43,z]} castShadow><boxGeometry args={[0.055,0.86,0.055]}/><meshStandardMaterial color='#87939b' metalness={0.82} roughness={0.25}/></mesh>))}
+    <mesh position={[0,0.28,0]}><boxGeometry args={[1.62,0.055,1.32]}/><meshStandardMaterial color='#687681' metalness={0.78} roughness={0.3}/></mesh>
+    {[-0.745,0.745].map(z=><mesh key={z} position={[0,0.825,z]}><boxGeometry args={[1.68,0.018,0.018]}/><meshStandardMaterial color='#37b8f4' emissive='#159ce8' emissiveIntensity={0.85}/></mesh>)}
   </group>;
 }
 function MechanicalTableKit() {
@@ -319,11 +319,11 @@ function MechanicalTableKit() {
       <mesh position={[0,0.02,0]}><boxGeometry args={[0.22,0.025,0.18]}/><meshStandardMaterial color="#d9e1e5" metalness={0.3}/></mesh>
       <mesh position={[0,0.04,0]}><torusGeometry args={[0.075,0.008,8,24,Math.PI]}/><meshStandardMaterial color="#d49c42" metalness={0.65}/></mesh>
     </group>
-    <group position={[0.55,0.99,-0.7]}>
+    <group position={[-0.55,0.99,-0.7]}>
       <mesh position={[0,0.07,0]}><boxGeometry args={[0.2,0.13,0.13]}/><meshStandardMaterial color="#33495d" roughness={0.4}/></mesh>
       <mesh position={[0,0.142,0.068]}><boxGeometry args={[0.13,0.045,0.008]}/><meshStandardMaterial color="#9ad6d0" emissive="#3e8883" emissiveIntensity={0.18}/></mesh>
     </group>
-    <group position={[0.55,0.99,-1.15]}>
+    <group position={[0.55,0.99,-0.7]}>
       <mesh position={[0,0.06,0]}><boxGeometry args={[0.3,0.12,0.25]}/><meshStandardMaterial color="#71818d" metalness={0.62}/></mesh>
       <mesh position={[0,0.13,0]}><boxGeometry args={[0.2,0.018,0.16]}/><meshStandardMaterial color="#dce7e8" roughness={0.3}/></mesh>
     </group>
