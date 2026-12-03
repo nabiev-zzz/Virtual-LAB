@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { ContactShadows, Environment, Html, Line, Text } from '@react-three/drei';
+import { ContactShadows, Environment, Html, Line, PerformanceMonitor, Text } from '@react-three/drei';
 import * as THREE from 'three';
 import { PHYSICS_DT, GRAVITY, rk4InclineStep, rk4ProjectileStep, type MotionState, type ProjectileState } from '../lib/physics/mechanics';
 
@@ -725,7 +725,7 @@ function CameraRig({ teacherRef, yaw }: { teacherRef: { current: THREE.Group | n
   return null;
 }
 
-function CorridorScene({ selected, pendulumRunning, resetToken, microscopeObjective, microscopeFocus, microscopeLight, movement, yaw }: { selected:boolean; pendulumRunning:boolean; resetToken:number; microscopeObjective:number; microscopeFocus:number; microscopeLight:number; movement:[number,number]; yaw:number }) {
+function CorridorScene({ selected, pendulumRunning, resetToken, microscopeObjective, microscopeFocus, microscopeLight, movement, yaw, renderQuality }: { selected:boolean; pendulumRunning:boolean; resetToken:number; microscopeObjective:number; microscopeFocus:number; microscopeLight:number; movement:[number,number]; yaw:number; renderQuality:'high'|'balanced'|'low' }) {
   const destination:[number,number,number] = selected ? [-5.5,0,-3] : [0,0,10];
   const teacherRef = useRef<THREE.Group>(null);
   return <>
@@ -733,8 +733,8 @@ function CorridorScene({ selected, pendulumRunning, resetToken, microscopeObject
     <fog attach="fog" args={['#101827',18,42]}/>
     <ambientLight intensity={0.42} color="#dce8f2"/>
     <hemisphereLight args={["#d9edff", "#4b514d", 0.62]}/>
-    <directionalLight position={[-5,9,4]} intensity={2.25} color="#fff1d9" castShadow
-      shadow-mapSize-width={1024} shadow-mapSize-height={1024}
+    <directionalLight position={[-5,9,4]} intensity={2.25} color="#fff1d9" castShadow={renderQuality !== 'low'}
+      shadow-mapSize-width={renderQuality === 'high' ? 1024 : 512} shadow-mapSize-height={renderQuality === 'high' ? 1024 : 512}
       shadow-camera-left={-14} shadow-camera-right={5}
       shadow-camera-top={7} shadow-camera-bottom={-7}
       shadow-bias={-0.00012} shadow-normalBias={0.025}/>
@@ -751,11 +751,26 @@ function CorridorScene({ selected, pendulumRunning, resetToken, microscopeObject
     </group>)}
     {[-12,-6,0,6,12].map(z=><group key={z}><mesh position={[-2.2,3.05,z]}><boxGeometry args={[1.2,0.045,1.1]}/><meshStandardMaterial color="#fff0c8" emissive="#ffe5ad" emissiveIntensity={0.7}/></mesh><mesh position={[2.2,3.05,z]}><boxGeometry args={[1.2,0.045,1.1]}/><meshStandardMaterial color="#fff0c8" emissive="#ffe5ad" emissiveIntensity={0.7}/></mesh></group>)}
     <LabRoom/>
-    <ContactShadows position={[-8,0.012,-5]} opacity={0.28} scale={8.5} blur={2.4} far={4.5} resolution={256}/>
+    {renderQuality !== 'low' && <ContactShadows position={[-8,0.012,-5]} opacity={0.28} scale={8.5} blur={2.4} far={4.5} resolution={renderQuality === 'high' ? 256 : 128}/ >}
     <Teacher destination={destination} teacherRef={teacherRef} movement={movement} yaw={yaw}/>
     <CameraRig teacherRef={teacherRef} yaw={yaw}/>
     <Environment preset="warehouse"/>
   </>;
+}
+
+function FrameRateMonitor({ onFpsChange }: { onFpsChange:(fps:number)=>void }) {
+  const frames = useRef(0);
+  const elapsed = useRef(0);
+  useFrame((_, delta) => {
+    frames.current += 1;
+    elapsed.current += delta;
+    if (elapsed.current >= 1) {
+      onFpsChange(Math.round(frames.current / elapsed.current));
+      frames.current = 0;
+      elapsed.current = 0;
+    }
+  });
+  return null;
 }
 
 export default function Home() {
@@ -770,7 +785,18 @@ export default function Home() {
   const [microscopeLight,setMicroscopeLight] = useState(65);
   const [movement,setMovement] = useState<[number,number]>([0,0]);
   const [yaw,setYaw] = useState(0);
+  const [renderQuality,setRenderQuality] = useState<'high'|'balanced'|'low'>('balanced');
+  const [deviceClass,setDeviceClass] = useState<'mobile'|'desktop'>('desktop');
+  const [fps,setFps] = useState(0);
   const dragRef = useRef<{x:number;y:number}|null>(null);
+  useEffect(() => {
+    const mobile = window.matchMedia('(max-width: 768px), (pointer: coarse)').matches;
+    const device = navigator as Navigator & { deviceMemory?: number };
+    const memory = device.deviceMemory ?? 8;
+    const cores = navigator.hardwareConcurrency || 8;
+    setDeviceClass(mobile ? 'mobile' : 'desktop');
+    setRenderQuality(mobile ? (memory <= 4 || cores <= 4 ? 'low' : 'balanced') : 'high');
+  }, []);
   useEffect(() => {
     const keys = new Set<string>();
     const update = () => setMovement([
@@ -798,7 +824,20 @@ export default function Home() {
         <div className="immersive-search"><label htmlFor="topic-search">MAVZUNI TANLANG</label><input id="topic-search" aria-label="Mavzu qidirish" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Masalan: Mexanik harakat..." />{query && <button className="clear" onClick={()=>{setQuery('');setSelected(false);setActiveTopic(null)}}>Tozalash</button>}</div>
         {query && <div className="immersive-results">{filtered.length ? filtered.map(topic=><button key={topic.id} className="result" onClick={()=>chooseTopic(topic)}><span>{topic.title}</span><small>{topic.room} ↗</small></button>) : <div className="no-results">Bu mavzu hozircha topilmadi.</div>}</div>}
       </div>
-      <div className="immersive-stage" onPointerDown={event=>{ if ((event.target as HTMLElement).closest('button, input, select, label')) return; dragRef.current={x:event.clientX,y:event.clientY}; }} onPointerMove={event=>{ if(!dragRef.current) return; const dx=event.clientX-dragRef.current.x; dragRef.current={x:event.clientX,y:event.clientY}; setYaw(value=>value-dx*0.004); }} onPointerUp={()=>{dragRef.current=null;}} onPointerCancel={()=>{dragRef.current=null;}}><div className="viewport-label">BIRINCHI SHAXS · USTOZ KO‘ZI BILAN</div><Canvas shadows camera={{position:[0,1.62,10],fov:76}}><CorridorScene selected={selected} pendulumRunning={pendulumRunning} resetToken={pendulumResetToken} microscopeObjective={microscopeObjective} microscopeFocus={microscopeFocus} microscopeLight={microscopeLight} movement={movement} yaw={yaw}/></Canvas><div className="move-pad" aria-label="Yurish boshqaruvi"><button aria-label="Oldinga yurish" onPointerDown={()=>setMovement([0,1])} onPointerUp={()=>setMovement([0,0])} onPointerLeave={()=>setMovement([0,0])}>▲</button><button aria-label="Chapga yurish" onPointerDown={()=>setMovement([-1,0])} onPointerUp={()=>setMovement([0,0])} onPointerLeave={()=>setMovement([0,0])}>◀</button><button aria-label="Orqaga yurish" onPointerDown={()=>setMovement([0,-1])} onPointerUp={()=>setMovement([0,0])} onPointerLeave={()=>setMovement([0,0])}>▼</button><button aria-label="O‘ngga yurish" onPointerDown={()=>setMovement([1,0])} onPointerUp={()=>setMovement([0,0])} onPointerLeave={()=>setMovement([0,0])}>▶</button></div><div className="hint">Ekranni suring — qarash · joystick — yurish · kompyuterda WASD</div><div className="teacher-caption"><span className="avatar-dot">●</span><span><b>{selected ? 'Laboratoriyaga kirish' : 'Koridorni kuzatish'}</b><small>{activeTopic ? activeTopic.title : 'Ustoz nigohi · real ko‘rish nuqtasi'}</small></span></div></div>
+      <div className="immersive-stage" onPointerDown={event=>{ if ((event.target as HTMLElement).closest('button, input, select, label')) return; dragRef.current={x:event.clientX,y:event.clientY}; }} onPointerMove={event=>{ if(!dragRef.current) return; const dx=event.clientX-dragRef.current.x; dragRef.current={x:event.clientX,y:event.clientY}; setYaw(value=>value-dx*0.004); }} onPointerUp={()=>{dragRef.current=null;}} onPointerCancel={()=>{dragRef.current=null;}}><div className="viewport-label">BIRINCHI SHAXS · USTOZ KO‘ZI BILAN</div><Canvas
+        shadows={renderQuality !== 'low'}
+        dpr={renderQuality === 'high' ? [1, 1.5] : renderQuality === 'balanced' ? [0.8, 1.1] : [0.65, 0.85]}
+        gl={{ antialias: renderQuality === 'high', powerPreference: 'high-performance', alpha: false }}
+        performance={{ min: 0.55, max: 1, debounce: 250 }}
+        camera={{position:[0,1.62,10],fov:76}}
+      >
+        <PerformanceMonitor
+          onDecline={() => setRenderQuality('low')}
+          onIncline={() => setRenderQuality(deviceClass === 'mobile' ? 'balanced' : 'high')}
+        />
+        <FrameRateMonitor onFpsChange={setFps}/>
+        <CorridorScene selected={selected} pendulumRunning={pendulumRunning} resetToken={pendulumResetToken} microscopeObjective={microscopeObjective} microscopeFocus={microscopeFocus} microscopeLight={microscopeLight} movement={movement} yaw={yaw} renderQuality={renderQuality}/>
+      </Canvas><div className="move-pad" aria-label="Yurish boshqaruvi"><button aria-label="Oldinga yurish" onPointerDown={()=>setMovement([0,1])} onPointerUp={()=>setMovement([0,0])} onPointerLeave={()=>setMovement([0,0])}>▲</button><button aria-label="Chapga yurish" onPointerDown={()=>setMovement([-1,0])} onPointerUp={()=>setMovement([0,0])} onPointerLeave={()=>setMovement([0,0])}>◀</button><button aria-label="Orqaga yurish" onPointerDown={()=>setMovement([0,-1])} onPointerUp={()=>setMovement([0,0])} onPointerLeave={()=>setMovement([0,0])}>▼</button><button aria-label="O‘ngga yurish" onPointerDown={()=>setMovement([1,0])} onPointerUp={()=>setMovement([0,0])} onPointerLeave={()=>setMovement([0,0])}>▶</button></div><div className="hint">Ekranni suring — qarash · joystick — yurish · kompyuterda WASD</div><div className="teacher-caption"><span className="avatar-dot">●</span><span><b>{selected ? 'Laboratoriyaga kirish' : 'Koridorni kuzatish'}</b><small>{activeTopic ? activeTopic.title : 'Ustoz nigohi · real ko‘rish nuqtasi'}</small></span></div><div className="performance-hud"><b>{fps || '--'} FPS</b><span>{renderQuality === 'high' ? 'Yuqori' : renderQuality === 'balanced' ? 'Balansli' : 'Tejamkor'} · {deviceClass === 'mobile' ? 'Telefon' : 'Kompyuter'}</span></div></div>
       <div className="immersive-footer"><span>3D TAJRIBA MUHITI</span><span>TAJRIBALAR O‘QITUVCHI NAZORATIDA</span></div>
     </section>}
   </>;
