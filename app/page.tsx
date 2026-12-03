@@ -15,8 +15,8 @@ function isWalkablePosition(x: number, z: number) {
   const inLab = x >= -11.68 && x <= -4.32 && z >= -7.68 && z <= -2.32;
   if (!inCorridor && !inDoorway && !inLab) return false;
   if (inLab) {
-    const stationBenches = [[-10,-6.15],[-6,-6.15],[-10,-3.85],[-6,-3.85]] as const;
-    const onBench = stationBenches.some(([cx,cz]) => Math.abs(x-cx)<1.02 && Math.abs(z-cz)<0.78);
+    const stationBenches = [[-10,-6.15],[-8,-6.15],[-10,-3.85],[-6.2,-3.85]] as const;
+    const onBench = stationBenches.some(([cx,cz]) => Math.abs(x-cx)<0.92 && Math.abs(z-cz)<0.78);
     const cabinet = x > -4.99 && x < -4.05 && z > -7.16 && z < -4.74;
     const safetyCorner = x > -4.96 && x < -4.36 && z > -7.62 && z < -7.02;
     if (onBench || cabinet || safetyCorner) return false;
@@ -219,10 +219,10 @@ function LabStool({ position }: { position:[number,number,number] }) {
 
 function StationBench({ position, tone = '#f1f3f4' }: { position:[number,number,number]; tone?:string }) {
   return <group position={position}>
-    <mesh position={[0,0.9,0]} castShadow receiveShadow><boxGeometry args={[1.9,0.12,1.4]}/><meshStandardMaterial color={tone} metalness={0.08} roughness={0.34}/></mesh>
-    {[-0.86,0.86].map(x=>[-0.61,0.61].map(z=><mesh key={x+':'+z} position={[x,0.43,z]} castShadow><boxGeometry args={[0.055,0.86,0.055]}/><meshStandardMaterial color='#87939b' metalness={0.82} roughness={0.25}/></mesh>))}
-    <mesh position={[0,0.28,0]}><boxGeometry args={[1.72,0.055,1.22]}/><meshStandardMaterial color='#687681' metalness={0.78} roughness={0.3}/></mesh>
-    {[-0.695,0.695].map(z=><mesh key={z} position={[0,0.825,z]}><boxGeometry args={[1.78,0.018,0.018]}/><meshStandardMaterial color='#37b8f4' emissive='#159ce8' emissiveIntensity={0.85}/></mesh>)}
+    <mesh position={[0,0.9,0]} castShadow receiveShadow><boxGeometry args={[1.8,0.12,1.4]}/><meshStandardMaterial color={tone} metalness={0.08} roughness={0.34}/></mesh>
+    {[-0.81,0.81].map(x=>[-0.61,0.61].map(z=><mesh key={x+':'+z} position={[x,0.43,z]} castShadow><boxGeometry args={[0.055,0.86,0.055]}/><meshStandardMaterial color='#87939b' metalness={0.82} roughness={0.25}/></mesh>))}
+    <mesh position={[0,0.28,0]}><boxGeometry args={[1.62,0.055,1.22]}/><meshStandardMaterial color='#687681' metalness={0.78} roughness={0.3}/></mesh>
+    {[-0.695,0.695].map(z=><mesh key={z} position={[0,0.825,z]}><boxGeometry args={[1.68,0.018,0.018]}/><meshStandardMaterial color='#37b8f4' emissive='#159ce8' emissiveIntensity={0.85}/></mesh>)}
   </group>;
 }
 function MechanicalTableKit() {
@@ -230,14 +230,14 @@ function MechanicalTableKit() {
   const steel = <meshStandardMaterial color="#8796a5" metalness={0.78} roughness={0.28}/>;
   return <group>
     <StationBench position={[-2,0,-1.15]}/>
-    <StationBench position={[2,0,-1.15]} tone='#e7ebee'/>
+    <StationBench position={[0,0,-1.15]} tone='#e7ebee'/>
     <StationBench position={[-2,0,1.15]}/>
-    <StationBench position={[2,0,1.15]} tone='#e7ebee'/>
+    <StationBench position={[1.8,0,1.15]} tone='#e7ebee'/>
     {[
       {title:'QIYA TEKISLIK · burchak va tezlanish',x:-2,z:-1.15},
       {title:'HAVO YOSTIQLI RELS · aravalar va fotodatchiklar',x:0,z:-1.15},
       {title:'OTISH VA ERKIN TUSHISH · o‘lchov to‘ri',x:-2,z:1.15},
-      {title:'AYLANMA HARAKAT · disk va dumalash',x:2,z:1.15}
+      {title:'AYLANMA HARAKAT · disk va dumalash',x:1.8,z:1.15}
     ].map(item=><group key={item.title}>
       <mesh position={[item.x,1.43,item.z]} onClick={event=>{event.stopPropagation();setSelectedStation(item.title);}}>
         <boxGeometry args={[1.82,0.38,1.3]}/>
