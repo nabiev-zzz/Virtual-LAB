@@ -134,3 +134,30 @@
     justify-content:flex-start;
   }
 }
+
+
+/* Live performance indicator */
+.performance-hud{
+  position:absolute;
+  z-index:7;
+  right:14px;
+  bottom:14px;
+  display:flex;
+  flex-direction:column;
+  gap:3px;
+  min-width:92px;
+  padding:8px 10px;
+  border:1px solid #ffffff24;
+  border-radius:9px;
+  background:#0b1220df;
+  color:#eaf0ff;
+  pointer-events:none;
+  backdrop-filter:blur(8px);
+}
+.performance-hud b{font-size:12px;font-variant-numeric:tabular-nums;letter-spacing:.4px}
+.performance-hud span{font-size:8px;color:#aab8cc;white-space:nowrap}
+@media(max-width:650px){
+  .performance-hud{right:10px;bottom:calc(12px + env(safe-area-inset-bottom));min-width:78px;padding:6px 8px}
+  .performance-hud b{font-size:11px}
+  .performance-hud span{font-size:7px}
+}
