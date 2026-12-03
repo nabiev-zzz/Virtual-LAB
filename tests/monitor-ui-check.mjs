@@ -66,7 +66,7 @@ try {
     for (const name of tabNames) {
       const tab = page.locator('.monitor-tabs button').filter({ hasText: name });
       await tab.evaluate(element => element.click());
-      await page.waitForTimeout(name === tabNames[0] ? 2200 : 350);
+      await page.waitForTimeout(name === tabNames[0] ? 5000 : 1500);
       const visibleControlCount = await page.locator('.monitor-controls').evaluateAll(nodes =>
         nodes.filter(node => {
           const style = getComputedStyle(node);
@@ -82,15 +82,18 @@ try {
       } else if (!(await startButton.isEnabled())) {
         failures.push(`${viewport.name}: ${name} controls remained disabled after teacher started the lesson`);
       } else {
-        await startButton.evaluate(element => element.click());
-        await page.waitForTimeout(4200);
+        await startButton.click({ force:true });
+        await page.waitForTimeout(700);
+        const pauseButton = page.locator('.monitor-controls button').filter({ hasText: 'Pauza' });
+        if (!(await pauseButton.count())) failures.push(`${viewport.name}: ${name} did not enter running state`);
+        await page.waitForTimeout(3500);
         const resultText = await page.locator('.monitor-results').innerText();
         const timeMatch = resultText.match(/Vaqt\s*(\d+(?:\.\d+)?)\s*s/);
         if (!timeMatch || Number(timeMatch[1]) <= 0.05) failures.push(`${viewport.name}: ${name} did not publish advancing simulation time (${resultText})`);
         const graphPaths = await page.locator('.monitor-analytics svg path').evaluateAll(paths => paths.map(path => path.getAttribute('d') || ''));
         if (!graphPaths.some(path => path.includes('L '))) failures.push(`${viewport.name}: ${name} live graph did not draw a trajectory`);
         const resetButton = page.locator('.monitor-controls button').filter({ hasText: 'Qayta' }).first();
-        if (await resetButton.count()) await resetButton.evaluate(element => element.click());
+        if (await resetButton.count()) await resetButton.click({ force:true });
       }
     }
 
