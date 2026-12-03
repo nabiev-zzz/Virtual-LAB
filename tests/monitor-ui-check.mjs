@@ -47,6 +47,8 @@ try {
     await page.locator('.topic-card').click();
     await page.locator('.workbench-canvas canvas').waitFor({state:'visible',timeout:30000});
     await page.locator('.data-panel').waitFor({state:'visible',timeout:15000});
+    await page.locator('.lesson-start').click();
+    await page.locator('.lesson-status.active').waitFor({state:'visible',timeout:10000});
 
     for (const experiment of experiments) {
       await page.locator('.experiment-link').filter({hasText:experiment.label}).click();
@@ -67,6 +69,11 @@ try {
       if (await reset.count()) await reset.click({force:true});
     }
 
+    await page.locator('.lesson-pause').click();
+    if (!(await page.locator('.lesson-status.paused').isVisible())) failures.push(`${viewport.name}: teacher pause state did not appear`);
+    const disabledControl = await page.locator('.monitor-controls button').first().isDisabled().catch(()=>false);
+    if (!disabledControl) failures.push(`${viewport.name}: experiment controls remained enabled while lesson was paused`);
+    await page.locator('.lesson-start').click();
     const forbidden = await page.locator('.teacher-caption,.move-pad,.camera-controls,.monitor-tabs,.immersive,.lesson-panel').count();
     if (forbidden) failures.push(`${viewport.name}: legacy room/avatar/monitor controls remain in the rendered workbench (${forbidden})`);
 
