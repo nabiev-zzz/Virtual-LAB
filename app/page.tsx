@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, Text } from '@react-three/drei';
 import * as THREE from 'three';
@@ -12,7 +12,7 @@ const topics = [
   { id: 'electricity', title: 'Elektr toki', room: 'Fizika laboratoriyasi' },
 ];
 
-function Teacher({ destination, teacherRef }: { destination: [number, number, number]; teacherRef: { current: THREE.Group | null } }) {
+function Teacher({ destination, teacherRef, movement, yaw }: { destination: [number, number, number]; teacherRef: { current: THREE.Group | null }; movement: [number, number]; yaw: number }) {
   const ref = teacherRef;
   const leftArm = useRef<THREE.Group>(null);
   const rightArm = useRef<THREE.Group>(null);
@@ -22,11 +22,18 @@ function Teacher({ destination, teacherRef }: { destination: [number, number, nu
   useFrame(({ clock }, delta) => {
     if (!ref.current) return;
     const distance = ref.current.position.distanceTo(target);
-    const walking = distance > 0.14;
+    const movingByInput = Math.hypot(movement[0], movement[1]) > 0.08;
+    const walking = movingByInput || distance > 0.14;
     ref.current.userData.walking = walking;
-    ref.current.position.lerp(target, 1 - Math.exp(-delta * 2.2));
+    if (distance > 0.14) ref.current.position.lerp(target, 1 - Math.exp(-delta * 2.2));
+    const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+    const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+    if (movingByInput) {
+      const direction = forward.multiplyScalar(movement[1]).add(right.multiplyScalar(movement[0])).normalize();
+      ref.current.position.addScaledVector(direction, delta * 2.35);
+    }
+    ref.current.rotation.y = THREE.MathUtils.damp(ref.current.rotation.y, yaw, 9, delta);
     ref.current.position.y = 0.03 + Math.sin(clock.elapsedTime * 3.2) * 0.025;
-    if (walking) { const dx = target.x - ref.current.position.x; const dz = target.z - ref.current.position.z; const desiredYaw = Math.atan2(-dx, -dz); ref.current.rotation.y = THREE.MathUtils.lerp(ref.current.rotation.y, desiredYaw, 1 - Math.exp(-delta * 5)); }
     const gait = walking ? Math.sin(clock.elapsedTime * 7.5) * 0.42 : Math.sin(clock.elapsedTime * 1.8) * 0.025;
     if (leftArm.current) leftArm.current.rotation.x = gait;
     if (rightArm.current) rightArm.current.rotation.x = -gait;
@@ -191,12 +198,12 @@ function LabRoom({ pendulumRunning, resetToken, microscopeObjective, microscopeF
     <MicroscopeExperiment objective={microscopeObjective} focus={microscopeFocus} illumination={microscopeLight}/>
   </group>;
 }
-function CameraRig({ teacherRef }: { teacherRef: { current: THREE.Group | null } }) {
+function CameraRig({ teacherRef, yaw }: { teacherRef: { current: THREE.Group | null }; yaw: number }) {
   const { camera } = useThree();
   useFrame(({ clock }, delta) => {
     const teacher = teacherRef.current;
     if (!teacher) return;
-    const forward = new THREE.Vector3(0, 0, -1).applyEuler(teacher.rotation).setY(0).normalize();
+    const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
     const walking = teacher.userData.walking ? Math.abs(Math.sin(clock.elapsedTime * 7.5)) : 0;
     const headBob = walking * 0.018;
     const eyePosition = teacher.position.clone().add(new THREE.Vector3(0, 1.62 + headBob, 0));
@@ -207,7 +214,7 @@ function CameraRig({ teacherRef }: { teacherRef: { current: THREE.Group | null }
   return null;
 }
 
-function CorridorScene({ selected, pendulumRunning, resetToken, microscopeObjective, microscopeFocus, microscopeLight }: { selected:boolean; pendulumRunning:boolean; resetToken:number; microscopeObjective:number; microscopeFocus:number; microscopeLight:number }) {
+function CorridorScene({ selected, pendulumRunning, resetToken, microscopeObjective, microscopeFocus, microscopeLight, movement, yaw }: { selected:boolean; pendulumRunning:boolean; resetToken:number; microscopeObjective:number; microscopeFocus:number; microscopeLight:number; movement:[number,number]; yaw:number }) {
   const destination:[number,number,number] = selected ? [-5.5,0,-3] : [0,0,10];
   const teacherRef = useRef<THREE.Group>(null);
   return <>
@@ -226,8 +233,8 @@ function CorridorScene({ selected, pendulumRunning, resetToken, microscopeObject
     </group>)}
     {[-12,-6,0,6,12].map(z=><group key={z}><mesh position={[-2.2,3.05,z]}><boxGeometry args={[1.2,0.045,1.1]}/><meshStandardMaterial color="#fff0c8" emissive="#ffe5ad" emissiveIntensity={0.7}/></mesh><mesh position={[2.2,3.05,z]}><boxGeometry args={[1.2,0.045,1.1]}/><meshStandardMaterial color="#fff0c8" emissive="#ffe5ad" emissiveIntensity={0.7}/></mesh></group>)}
     <LabRoom pendulumRunning={pendulumRunning} resetToken={resetToken} microscopeObjective={microscopeObjective} microscopeFocus={microscopeFocus} microscopeLight={microscopeLight}/>
-    <Teacher destination={destination} teacherRef={teacherRef}/>
-    <CameraRig teacherRef={teacherRef}/>
+    <Teacher destination={destination} teacherRef={teacherRef} movement={movement} yaw={yaw}/>
+    <CameraRig teacherRef={teacherRef} yaw={yaw}/>
     <Environment preset="warehouse"/>
   </>;
 }
@@ -242,6 +249,20 @@ export default function Home() {
   const [microscopeObjective,setMicroscopeObjective] = useState(10);
   const [microscopeFocus,setMicroscopeFocus] = useState(50);
   const [microscopeLight,setMicroscopeLight] = useState(65);
+  const [movement,setMovement] = useState<[number,number]>([0,0]);
+  const [yaw,setYaw] = useState(0);
+  const dragRef = useRef<{x:number;y:number}|null>(null);
+  useEffect(() => {
+    const keys = new Set<string>();
+    const update = () => setMovement([
+      (keys.has('a') || keys.has('arrowleft') ? -1 : 0) + (keys.has('d') || keys.has('arrowright') ? 1 : 0),
+      (keys.has('w') || keys.has('arrowup') ? 1 : 0) + (keys.has('s') || keys.has('arrowdown') ? -1 : 0)
+    ]);
+    const down = (event: KeyboardEvent) => { const key = event.key.toLowerCase(); if (['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(key)) { keys.add(key); update(); } };
+    const up = (event: KeyboardEvent) => { keys.delete(event.key.toLowerCase()); update(); };
+    window.addEventListener('keydown', down); window.addEventListener('keyup', up);
+    return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); };
+  }, []);
   const filtered = topics.filter(t=>t.title.toLowerCase().includes(query.toLowerCase()));
   function chooseTopic(topic:typeof topics[number]) { setActiveTopic(topic); setSelected(true); setQuery(topic.title); }
   return <>
@@ -258,7 +279,7 @@ export default function Home() {
         <div className="immersive-search"><label htmlFor="topic-search">MAVZUNI TANLANG</label><input id="topic-search" aria-label="Mavzu qidirish" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Masalan: Mexanik harakat..." />{query && <button className="clear" onClick={()=>{setQuery('');setSelected(false);setActiveTopic(null)}}>Tozalash</button>}</div>
         {query && <div className="immersive-results">{filtered.length ? filtered.map(topic=><button key={topic.id} className="result" onClick={()=>chooseTopic(topic)}><span>{topic.title}</span><small>{topic.room} ↗</small></button>) : <div className="no-results">Bu mavzu hozircha topilmadi.</div>}</div>}
       </div>
-      <div className="immersive-stage"><div className="viewport-label">BIRINCHI SHAXS · USTOZ KO‘ZI BILAN</div><div className="simulation-controls" aria-label="Tajriba boshqaruvi"><div className="sim-control-group"><span>MAYATNIK</span><button onClick={()=>setPendulumRunning(value=>!value)}>{pendulumRunning ? 'Ⅱ' : '▶'}</button><button onClick={()=>{setPendulumRunning(false);setPendulumResetToken(value=>value+1)}}>↺</button></div><div className="sim-control-group microscope-controls"><span>MIKROSKOP</span><select aria-label="Obyektiv kattalashtirishi" value={microscopeObjective} onChange={event=>setMicroscopeObjective(Number(event.target.value))}><option value={4}>4×</option><option value={10}>10×</option><option value={40}>40×</option><option value={100}>100×</option></select><label title="Fokus"><small>F</small><input aria-label="Mikroskop fokus sozlamasi" type="range" min="0" max="100" value={microscopeFocus} onChange={event=>setMicroscopeFocus(Number(event.target.value))}/></label><label title="Yoritish"><small>☼</small><input aria-label="Mikroskop yoritishi" type="range" min="0" max="100" value={microscopeLight} onChange={event=>setMicroscopeLight(Number(event.target.value))}/></label></div></div><Canvas shadows camera={{position:[0,1.62,10],fov:76}}><CorridorScene selected={selected} pendulumRunning={pendulumRunning} resetToken={pendulumResetToken} microscopeObjective={microscopeObjective} microscopeFocus={microscopeFocus} microscopeLight={microscopeLight}/></Canvas><div className="hint">Ko‘z balandligidagi tabiiy ko‘rish · kamera ustoz nigohi bilan harakatlanadi</div><div className="teacher-caption"><span className="avatar-dot">●</span><span><b>{selected ? 'Laboratoriyaga kirish' : 'Koridorni kuzatish'}</b><small>{activeTopic ? activeTopic.title : 'Ustoz nigohi · real ko‘rish nuqtasi'}</small></span></div></div>
+      <div className="immersive-stage" onPointerDown={event=>{ if ((event.target as HTMLElement).closest('button, input, select, label')) return; dragRef.current={x:event.clientX,y:event.clientY}; }} onPointerMove={event=>{ if(!dragRef.current) return; const dx=event.clientX-dragRef.current.x; dragRef.current={x:event.clientX,y:event.clientY}; setYaw(value=>value-dx*0.004); }} onPointerUp={()=>{dragRef.current=null;}} onPointerCancel={()=>{dragRef.current=null;}}><div className="viewport-label">BIRINCHI SHAXS · USTOZ KO‘ZI BILAN</div><div className="simulation-controls" aria-label="Tajriba boshqaruvi"><div className="sim-control-group"><span>MAYATNIK</span><button onClick={()=>setPendulumRunning(value=>!value)}>{pendulumRunning ? 'Ⅱ' : '▶'}</button><button onClick={()=>{setPendulumRunning(false);setPendulumResetToken(value=>value+1)}}>↺</button></div><div className="sim-control-group microscope-controls"><span>MIKROSKOP</span><select aria-label="Obyektiv kattalashtirishi" value={microscopeObjective} onChange={event=>setMicroscopeObjective(Number(event.target.value))}><option value={4}>4×</option><option value={10}>10×</option><option value={40}>40×</option><option value={100}>100×</option></select><label title="Fokus"><small>F</small><input aria-label="Mikroskop fokus sozlamasi" type="range" min="0" max="100" value={microscopeFocus} onChange={event=>setMicroscopeFocus(Number(event.target.value))}/></label><label title="Yoritish"><small>☼</small><input aria-label="Mikroskop yoritishi" type="range" min="0" max="100" value={microscopeLight} onChange={event=>setMicroscopeLight(Number(event.target.value))}/></label></div></div><Canvas shadows camera={{position:[0,1.62,10],fov:76}}><CorridorScene selected={selected} pendulumRunning={pendulumRunning} resetToken={pendulumResetToken} microscopeObjective={microscopeObjective} microscopeFocus={microscopeFocus} microscopeLight={microscopeLight} movement={movement} yaw={yaw}/></Canvas><div className="move-pad" aria-label="Yurish boshqaruvi"><button aria-label="Oldinga yurish" onPointerDown={()=>setMovement([0,1])} onPointerUp={()=>setMovement([0,0])} onPointerLeave={()=>setMovement([0,0])}>▲</button><button aria-label="Chapga yurish" onPointerDown={()=>setMovement([-1,0])} onPointerUp={()=>setMovement([0,0])} onPointerLeave={()=>setMovement([0,0])}>◀</button><button aria-label="Orqaga yurish" onPointerDown={()=>setMovement([0,-1])} onPointerUp={()=>setMovement([0,0])} onPointerLeave={()=>setMovement([0,0])}>▼</button><button aria-label="O‘ngga yurish" onPointerDown={()=>setMovement([1,0])} onPointerUp={()=>setMovement([0,0])} onPointerLeave={()=>setMovement([0,0])}>▶</button></div><div className="hint">Ekranni suring — qarash · joystick — yurish · kompyuterda WASD</div><div className="teacher-caption"><span className="avatar-dot">●</span><span><b>{selected ? 'Laboratoriyaga kirish' : 'Koridorni kuzatish'}</b><small>{activeTopic ? activeTopic.title : 'Ustoz nigohi · real ko‘rish nuqtasi'}</small></span></div></div>
       <div className="immersive-footer"><span>3D TAJRIBA MUHITI</span><span>TAJRIBALAR O‘QITUVCHI NAZORATIDA</span></div>
     </section>}
   </>;
