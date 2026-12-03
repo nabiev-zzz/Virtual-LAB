@@ -56,8 +56,11 @@ export function integrateInclineFrame(
 }
 
 export type ProjectileState = { x: number; y: number; vx: number; vy: number };
-export function rk4ProjectileStep(state: ProjectileState, dt: number, gravity = GRAVITY): ProjectileState {
-  const derivative = (s: ProjectileState) => ({ x: s.vx, y: s.vy, vx: 0, vy: -gravity });
+export function rk4ProjectileStep(state: ProjectileState, dt: number, gravity = GRAVITY, airDrag = 0): ProjectileState {
+  const derivative = (s: ProjectileState) => {
+    const speed = Math.hypot(s.vx, s.vy);
+    return { x: s.vx, y: s.vy, vx: -airDrag * s.vx * speed, vy: -gravity - airDrag * s.vy * speed };
+  };
   const add = (s: ProjectileState, d: ReturnType<typeof derivative>, scale: number): ProjectileState => ({
     x: s.x + d.x * scale, y: s.y + d.y * scale,
     vx: s.vx + d.vx * scale, vy: s.vy + d.vy * scale,
