@@ -85,8 +85,9 @@ try {
       const tabs = rect('.monitor-tabs');
       const controls = rect('.monitor-controls');
       const analytics = rect('.monitor-analytics');
+      const back = rect('.monitor-back');
       return {
-        tabs, controls, analytics,
+        tabs, controls, analytics, back,
         tabsControlsOverlap: overlap(tabs,controls),
         tabsAnalyticsOverlap: overlap(tabs,analytics),
         controlsAnalyticsOverlap: overlap(controls,analytics),
@@ -96,7 +97,7 @@ try {
       };
     });
 
-    for (const key of ['tabs','controls','analytics']) {
+    for (const key of ['tabs','controls','analytics','back']) {
       const box = boxes[key];
       if (!box) failures.push(`${viewport.name}: ${key} not found for layout measurement`);
       else if (box.x < -1 || box.y < -1 || box.right > viewport.width + 1 || box.bottom > viewport.height + 1) {
@@ -110,7 +111,8 @@ try {
     await page.screenshot({ path: path.join('artifacts', `monitor-${viewport.name}.png`), fullPage: false });
     diagnostics.push({ viewport: viewport.name, ...boxes, pageErrors });
 
-    await page.locator('.monitor-back').click();
+    await page.locator('.monitor-back').evaluate(element => element.click());
+    if (await page.locator('.move-pad').isVisible().catch(() => false) === false) failures.push(`${viewport.name}: joystick did not return after leaving monitor mode`);
     if (await page.locator('.move-pad').isVisible().catch(() => false) === false) {
       // The joystick can be hidden by mobile CSS only if the viewport itself is too narrow;
       // this check is diagnostic, not a failure outside monitor mode.
