@@ -288,29 +288,30 @@ function MechanicalTableKit() {
 
 function LabRoom() {
   const woodTexture = useMemo(() => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = 256;
-    const context = canvas.getContext('2d');
-    if (context) {
-      context.fillStyle = '#a98257';
-      context.fillRect(0, 0, canvas.width, canvas.height);
-      for (let i = 0; i < 190; i++) {
-        const y = (i / 190) * canvas.height;
-        context.strokeStyle = i % 7 === 0 ? 'rgba(63,38,20,0.20)' : 'rgba(244,211,164,0.12)';
-        context.lineWidth = i % 7 === 0 ? 2 : 1;
-        context.beginPath();
-        context.moveTo(0, y);
-        context.bezierCurveTo(130, y + Math.sin(i) * 5, 330, y + Math.cos(i) * 4, 512, y + Math.sin(i * 0.7) * 3);
-        context.stroke();
+    // DataTexture is safe during Next.js server rendering (no browser document access).
+    const width = 256;
+    const height = 128;
+    const data = new Uint8Array(width * height * 4);
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const grain = Math.sin(y * 0.31 + Math.sin(x * 0.035) * 2.2) * 9
+          + Math.sin(y * 0.09 + x * 0.012) * 5
+          + Math.sin(x * 0.17 + y * 0.025) * 2;
+        const variation = Math.max(0, Math.min(255, 158 + grain));
+        const index = (y * width + x) * 4;
+        data[index] = variation;
+        data[index + 1] = Math.max(0, Math.min(255, variation * 0.78));
+        data[index + 2] = Math.max(0, Math.min(255, variation * 0.56));
+        data[index + 3] = 255;
       }
     }
-    const texture = new THREE.CanvasTexture(canvas);
+    const texture = new THREE.DataTexture(data, width, height, THREE.RGBAFormat);
     texture.wrapS = THREE.RepeatWrapping;
     texture.wrapT = THREE.RepeatWrapping;
     texture.repeat.set(2.5, 1);
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = 4;
+    texture.needsUpdate = true;
     return texture;
   }, []);
   return <group position={[-8,0,-5]}>
