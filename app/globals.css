@@ -232,7 +232,7 @@ fieldset:disabled{opacity:.62}
 .monitor-controls label,.monitor-controls b,.monitor-controls span{font-size:12px!important}
 .monitor-controls button{font-size:12px!important;padding:7px 8px!important}
 .monitor-controls input[type=range]{height:20px}
-.monitor-analytics{width:205px!important;font-size:12px!important;padding:7px!important}
+ .monitor-analytics{width:205px!important;max-height:220px;overflow:auto;font-size:12px!important;padding:7px!important}
 .monitor-analytics button{font-size:11px!important;padding:6px 8px!important}
 .monitor-analytics svg{height:125px!important}
 .monitor-analytics svg text{font-size:8px!important}
@@ -247,7 +247,7 @@ fieldset:disabled{opacity:.62}
  .monitor-controls{width:min(205px,calc(50vw - 20px))!important;padding:6px!important}
  .monitor-controls label,.monitor-controls b,.monitor-controls span{font-size:10px!important}
  .monitor-controls button{font-size:10px!important;padding:6px!important}
- .monitor-analytics{width:min(205px,calc(50vw - 20px))!important;padding:6px!important}
+ .monitor-analytics{width:min(205px,calc(50vw - 20px))!important;max-height:190px;overflow:auto;padding:6px!important}
  .monitor-analytics svg{height:105px!important}
  .monitor-analytics svg text{font-size:7px!important}
 }
