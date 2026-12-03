@@ -52,6 +52,7 @@ try {
 
     for (const experiment of experiments) {
       await page.locator('.experiment-link').filter({hasText:experiment.label}).click();
+      await page.waitForTimeout(300);
       const controls = page.locator('.monitor-controls').first();
       await controls.waitFor({state:'visible',timeout:30000});
       const start = controls.locator('button').filter({hasText:'Boshlash'}).first();
@@ -60,7 +61,8 @@ try {
         continue;
       }
       await start.click({force:true});
-      await page.waitForTimeout(1200);
+      await controls.locator('button').filter({hasText:'Pauza'}).first().waitFor({state:'visible',timeout:5000});
+      await page.waitForTimeout(viewport.isMobile ? 3500 : 2500);
       const sampleCount = Number((await page.locator('.data-row').first().locator('b').textContent().catch(()=> '0')) || 0);
       if (sampleCount < 1) failures.push(`${viewport.name}: ${experiment.label} did not publish live measurement samples`);
       const pause = controls.locator('button').filter({hasText:'Pauza'}).first();
@@ -97,7 +99,7 @@ try {
     });
     if (!layout.canvas || layout.canvas.width < 220 || layout.canvas.height < 240) failures.push(`${viewport.name}: 3D work surface is too small or missing`);
     if (layout.canvas && (layout.canvas.x < -1 || layout.canvas.right > viewport.width + 1)) failures.push(`${viewport.name}: 3D work surface extends beyond viewport`);
-    if (layout.navCanvasOverlap || layout.canvasDataOverlap) failures.push(`${viewport.name}: workbench panels overlap`);
+    if (layout.navCanvasOverlap || layout.canvasDataOverlap) failures.push(`${viewport.name}: workbench panels overlap: ${JSON.stringify(layout)}`);
     if (layout.transitionDuration !== '0s') failures.push(`${viewport.name}: interface transition animation is still enabled`);
     if (pageErrors.length) failures.push(`${viewport.name}: browser errors: ${pageErrors.join(' | ')}`);
 
