@@ -771,9 +771,10 @@ function CameraRig({ teacherRef, yaw, monitorFocused }: { teacherRef: { current:
   const { camera, size } = useThree();
   useFrame(({ clock }, delta) => {
     const aspect = size.width / Math.max(size.height,1);
+    const perspectiveCamera = camera as THREE.PerspectiveCamera;
     const desiredFov = monitorFocused && aspect >= 1 ? 45 : 76;
-    const nextFov = THREE.MathUtils.damp(camera.fov,desiredFov,5,delta);
-    if (Math.abs(camera.fov-nextFov)>0.01) { camera.fov=nextFov; camera.updateProjectionMatrix(); }
+    const nextFov = THREE.MathUtils.damp(perspectiveCamera.fov,desiredFov,5,delta);
+    if (Math.abs(perspectiveCamera.fov-nextFov)>0.01) { perspectiveCamera.fov=nextFov; perspectiveCamera.updateProjectionMatrix(); }
     if (monitorFocused) {
       const monitorDistance = aspect < 1 ? 3.8 : 3.0;
       const monitorPosition = new THREE.Vector3(-5.78,2.12,-7.88+monitorDistance);
