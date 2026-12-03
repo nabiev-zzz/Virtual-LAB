@@ -387,7 +387,7 @@ function ProjectileExperiment() {
     let s:ProjectileState={x:0,y:0,vx:speed*Math.cos(a),vy:speed*Math.sin(a)};
     for(let i=0;i<720&&s.y>=0;i++){
       points.push(new THREE.Vector3(s.x,s.y+0.2,0.16));
-      s=rk4ProjectileStep(s,PHYSICS_DT);
+      s=rk4ProjectileStep(s,PHYSICS_DT,GRAVITY,0.002);
     }
     return points;
   },[angle,speed,a]);
@@ -396,7 +396,7 @@ function ProjectileExperiment() {
     accumulator.current+=Math.min(delta,0.05);
     let steps=0;
     while(accumulator.current>=PHYSICS_DT&&steps<12){
-      state.current=rk4ProjectileStep(state.current,PHYSICS_DT);
+      state.current=rk4ProjectileStep(state.current,PHYSICS_DT,GRAVITY,0.002);
       accumulator.current-=PHYSICS_DT;steps++;
       if(state.current.y<0){state.current={...state.current,y:0};setRunning(false);break;}
     }
@@ -421,7 +421,7 @@ function ProjectileExperiment() {
         <button onClick={launch} style={{width:'100%',padding:7,marginTop:8,border:0,borderRadius:7,background:'#1e8293',color:'white',fontWeight:700}}>To‘pni otish</button>
         <div style={{display:'flex',justifyContent:'space-between',fontSize:10,marginTop:8}}><span>Masofa</span><b>{range.toFixed(2)} m</b></div>
         <div style={{display:'flex',justifyContent:'space-between',fontSize:10,marginTop:4}}><span>Maks. balandlik</span><b>{maxHeight.toFixed(2)} m</b></div>
-        <div style={{fontSize:8,color:'#7f9baa',marginTop:6}}>g = 9.81 m/s² · RK4 · havoning qarshiligisiz</div>
+        <div style={{fontSize:8,color:'#7f9baa',marginTop:6}}>g = 9.81 m/s² · kᵥ = 0.002 · RK4</div>
       </div>
     </Html>
   </group>;
