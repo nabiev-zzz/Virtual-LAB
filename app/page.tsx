@@ -399,6 +399,7 @@ function AirTrackExperiment({ canControl }: { canControl:boolean }) {
         <div style={{fontSize:8,color:'#7f9baa',marginTop:6}}>μ = 0.002 · dt = 1/240 s · RK4</div>
       </div>
       </fieldset>
+    </Html>
   </group>;
 }
 
@@ -475,6 +476,7 @@ function ProjectileExperiment({ canControl }: { canControl:boolean }) {
         <div style={{fontSize:8,color:'#7f9baa',marginTop:6}}>g = 9.81 m/s² · kᵥ = 0.002 · RK4</div>
       </div>
       </fieldset>
+    </Html>
   </group>;
 }
 
@@ -516,6 +518,7 @@ function RotationExperiment({ canControl }: { canControl:boolean }) {
         <div style={{fontSize:8,color:'#7f9baa',marginTop:6}}>α = 0 · φ = ωt</div>
       </div>
       </fieldset>
+    </Html>
   </group>;
 }
 
@@ -563,6 +566,7 @@ function FreeFallExperiment({ canControl }: { canControl:boolean }) {
         <div style={{fontSize:8,color:'#7f9baa',marginTop:6}}>g = 9.81 m/s² · dt = 1/240 s</div>
       </div>
       </fieldset>
+    </Html>
   </group>;
 }
 
