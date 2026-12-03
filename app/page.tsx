@@ -17,7 +17,7 @@ function isWalkablePosition(x: number, z: number) {
   if (inLab) {
     const workbench = x > -10.42 && x < -5.58 && z > -5.72 && z < -4.18;
     const cabinet = x > -4.99 && x < -4.05 && z > -7.16 && z < -4.74;
-    const safetyCorner = x > -4.96 && x < -4.36 && z > -3.04 && z < -2.58;
+    const safetyCorner = x > -4.96 && x < -4.36 && z > -7.62 && z < -7.02;
     if (workbench || cabinet || safetyCorner) return false;
   }
   return true;
@@ -53,7 +53,10 @@ function Teacher({ destination, teacherRef, movement, yaw }: { destination: [num
       if (isWalkablePosition(position.x, nextZ)) position.z = nextZ;
     } else {
       const routeStage = ref.current.userData.routeStage ?? 0;
-      const waypoint = isLabDestination && routeStage === 0 ? new THREE.Vector3(0, 0, -3) : target;
+      const needsExitRoute = !isLabDestination && position.x < -4.2 && routeStage === 0;
+      const waypoint = (isLabDestination || needsExitRoute) && routeStage === 0
+        ? new THREE.Vector3(0, 0, -3)
+        : target;
       const dx = waypoint.x - position.x;
       const dz = waypoint.z - position.z;
       const distance = Math.hypot(dx, dz);
@@ -64,7 +67,7 @@ function Teacher({ destination, teacherRef, movement, yaw }: { destination: [num
         const nextZ = position.z + (dz / distance) * step;
         if (isWalkablePosition(nextX, position.z)) position.x = nextX;
         if (isWalkablePosition(position.x, nextZ)) position.z = nextZ;
-      } else if (isLabDestination && routeStage === 0) {
+      } else if ((isLabDestination || needsExitRoute) && routeStage === 0) {
         ref.current.userData.routeStage = 1;
       }
     }
@@ -358,7 +361,7 @@ function LabRoom() {
       <mesh position={[-0.46,1.0,0.96]}><sphereGeometry args={[0.035,12,12]}/><meshStandardMaterial color="#d8b46d" metalness={0.8}/></mesh>
     </group>
     {/* Safety corner: extinguisher and first-aid cabinet. */}
-    <group position={[3.35,0,2.2]}>
+    <group position={[3.35,0,-2.35]}>
       <mesh position={[0,0.42,0]} castShadow><cylinderGeometry args={[0.13,0.15,0.78,24]}/><meshStandardMaterial color="#bd3f36" metalness={0.18} roughness={0.4}/></mesh>
       <mesh position={[0,0.84,0]}><cylinderGeometry args={[0.045,0.045,0.08,16]}/><meshStandardMaterial color="#252f38" metalness={0.6}/></mesh>
       <mesh position={[0.1,0.72,0]}><torusGeometry args={[0.09,0.018,8,16,Math.PI]}/><meshStandardMaterial color="#303c46" metalness={0.7}/></mesh>
