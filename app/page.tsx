@@ -845,6 +845,8 @@ export default function Home() {
   const [deviceClass,setDeviceClass] = useState<'mobile'|'desktop'>('desktop');
   const [fps,setFps] = useState(0);
   const [teacherMode,setTeacherMode] = useState(false);
+  const [classroomMode,setClassroomMode] = useState(true);
+  const [groupScores,setGroupScores] = useState([0,0,0,0]);
   const [lessonStatus,setLessonStatus] = useState<'ready'|'active'|'paused'|'finished'>('ready');
   const [lessonStartedAt,setLessonStartedAt] = useState<string>('');
   const canControl = teacherMode && lessonStatus === 'active';
@@ -879,7 +881,7 @@ export default function Home() {
   function exportLessonReport() {
     const ids:ExperimentId[]=['incline','air-track','projectile','free-fall','rotation'];
     const names:Record<ExperimentId,string>={incline:'Qiya tekislik','air-track':'Havo relsi',projectile:'Burchak ostida otish','free-fall':'Erkin tushish',rotation:'Aylanma harakat'};
-    const rows:unknown[][]=[['Virtual LAB — tajriba hisoboti'],['Dars boshlangan vaqt',lessonStartedAt||'Vaqt qayd etilmagan'],['Holat',lessonStatus],[],['Tajriba','Vaqt (s)','s (m/rad)','v (m/s yoki rad/s)','a (m/s² yoki rad/s²)','Nazariy a']];
+    const rows:unknown[][]=[['Virtual LAB — tajriba hisoboti'],['Dars boshlangan vaqt',lessonStartedAt||'Vaqt qayd etilmagan'],['Holat',lessonStatus],['Dars rejimi',classroomMode?'Sinf ekrani — umumiy qurilma':'Shaxsiy qurilmalar'],[],['Guruh ishtiroki','To‘g‘ri javoblar soni'],...groupScores.map((score,index)=>['Guruh '+(index+1),score]),[],['Tajriba','Vaqt (s)','s (m/rad)','v (m/s yoki rad/s)','a (m/s² yoki rad/s²)','Nazariy a']];
     ids.forEach(id=>getPhysicsSnapshot(id).samples.forEach(sample=>rows.push([names[id],sample.time.toFixed(3),sample.s.toFixed(5),sample.v.toFixed(5),sample.a.toFixed(5),sample.theoreticalA===undefined?'':sample.theoreticalA.toFixed(5)])));
     if(rows.length===5) rows.push(['Hali tajriba ma’lumotlari yozilmagan']);
     const csv='\uFEFF'+rows.map(row=>row.map(value=>'"'+String(value??'').replace(/"/g,'""')+'"').join(';')).join('\n');
@@ -903,13 +905,16 @@ export default function Home() {
       </div>
       <div className="lesson-panel">
         <div className="lesson-panel-head"><span><b>RAQAMLI DARS</b><small>{lessonStatus==='active'?'Dars faol':lessonStatus==='paused'?'Dars pauzada':lessonStatus==='finished'?'Dars yakunlangan':'Dars boshlanmagan'}</small></span><span className={canControl?'lesson-live':'lesson-lock'}>{canControl?'USTOZ':'KUZATUV'}</span></div>
-        <div className="lesson-role-row"><span>Rol</span><button onClick={()=>setTeacherMode(value=>!value)}>{teacherMode?'Ustoz rejimi':'O‘quvchi rejimi'}</button></div>
+        <div className="lesson-role-row"><span>Foydalanish</span><button onClick={()=>setClassroomMode(value=>!value)}>{classroomMode?'Sinf ekrani':'Shaxsiy qurilma'}</button></div>
+        {classroomMode&&<p className="lesson-note classroom-note">Bitta kompyuter yoki proyektor yetarli. O‘quvchilarga telefon shart emas — butun sinf tajribani umumiy ekranda kuzatadi.</p>}
+        <div className="lesson-role-row"><span>Boshqaruv</span><button onClick={()=>setTeacherMode(value=>!value)}>{teacherMode?'Ustoz rejimi':'Kuzatuv rejimi'}</button></div>
         {teacherMode ? <div className="lesson-actions">
           {lessonStatus==='ready'||lessonStatus==='finished' ? <button className="lesson-primary" onClick={startLesson}>Darsni boshlash</button> : lessonStatus==='active' ? <button className="lesson-primary" onClick={()=>setLessonStatus('paused')}>Darsni pauza qilish</button> : <button className="lesson-primary" onClick={()=>setLessonStatus('active')}>Davom ettirish</button>}
           {lessonStatus!=='ready'&&lessonStatus!=='finished'&&<button onClick={()=>setLessonStatus('finished')}>Darsni yakunlash</button>}
         </div> : <p className="lesson-note">Tajriba boshqaruvi ustoz ruxsati bilan ochiladi. Siz natijalarni kuzatishingiz mumkin.</p>}
+        {teacherMode&&classroomMode&&<div className="classroom-groups"><b>Guruh javoblarini qayd etish</b><small>Ustoz har bir to‘g‘ri javobni belgilaydi</small><div className="group-score-grid">{groupScores.map((score,index)=><div className="group-score" key={index}><span>{index+1}-guruh</span><button onClick={()=>setGroupScores(values=>values.map((value,i)=>i===index?value+1:value))}>+1</button><b>{score}</b></div>)}</div><button className="group-reset" onClick={()=>setGroupScores([0,0,0,0])}>Hisobni tozalash</button></div>}
         <button className="lesson-export" onClick={exportLessonReport}>Hisobotni CSV formatida olish ↓</button>
-        <small className="lesson-disclaimer">Bu prototipdagi rol tanlovi shu qurilmadagi interfeysni boshqaradi; akkaunt va sinflararo sinxronlash hali ulanmagan.</small>
+        <small className="lesson-disclaimer">Telefon yoki planshet o‘quvchi uchun majburiy emas. Sinf rejimi bitta umumiy ekran uchun. Guruh hisobi hozircha shu qurilmada saqlanadi; tarmoq orqali sinxronlash va haqiqiy foydalanuvchi huquqlari keyingi bosqichda.</small>
       </div>
       <div className="immersive-stage" onPointerDown={event=>{ if ((event.target as HTMLElement).closest('button, input, select, label')) return; dragRef.current={x:event.clientX,y:event.clientY}; }} onPointerMove={event=>{ if(!dragRef.current) return; const dx=event.clientX-dragRef.current.x; dragRef.current={x:event.clientX,y:event.clientY}; setYaw(value=>value-dx*0.004); }} onPointerUp={()=>{dragRef.current=null;}} onPointerCancel={()=>{dragRef.current=null;}}><div className="viewport-label">BIRINCHI SHAXS · USTOZ KO‘ZI BILAN</div><Canvas
         shadows={renderQuality !== 'low'}
