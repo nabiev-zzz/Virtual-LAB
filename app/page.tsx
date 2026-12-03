@@ -279,7 +279,7 @@ function MechanicalTableKit() {
       </group>)}
     </group>
     {/* Rotating disc with graduated rim. */}
-    <group position={[2,1.0,1.15]}>
+    <group position={[2,1.0,0.85]}>
       <mesh position={[0,0.08,0]} castShadow><cylinderGeometry args={[0.43,0.43,0.09,48]}/><meshStandardMaterial color="#64798d" metalness={0.7} roughness={0.3}/></mesh>
       <mesh position={[0,0.132,0]}><cylinderGeometry args={[0.38,0.38,0.018,48]}/><meshStandardMaterial color="#d8dfe3" metalness={0.55} roughness={0.4}/></mesh>
       <mesh position={[0,0.15,0]}><cylinderGeometry args={[0.045,0.045,0.025,24]}/><meshStandardMaterial color="#d79b42" metalness={0.78}/></mesh>
@@ -294,7 +294,7 @@ function MechanicalTableKit() {
       <mesh position={[0,0.018,0]}><boxGeometry args={[0.92,0.025,0.32]}/><meshStandardMaterial color="#45645f" roughness={0.9}/></mesh>
     </group>
     {/* Ball launcher, tripod, ruler, protractor, stopwatch and scale. */}
-    <group position={[-2,0.99,1.15]}>
+    <group position={[-2.35,0.99,1.15]}>
       <mesh position={[0,0.15,0]} rotation={[0,0,-0.16]}><cylinderGeometry args={[0.075,0.075,0.55,20]}/><meshStandardMaterial color="#5e7183" metalness={0.78}/></mesh>
       <mesh position={[0.045,0.31,0]} rotation={[0,0,-0.16]}><cylinderGeometry args={[0.092,0.092,0.08,20]}/><meshStandardMaterial color="#c58c45" metalness={0.7}/></mesh>
       <mesh position={[0,0.04,0]}><boxGeometry args={[0.42,0.07,0.28]}/><meshStandardMaterial color="#384b60" metalness={0.7}/></mesh>
@@ -311,16 +311,11 @@ function MechanicalTableKit() {
       <mesh position={[0.48,1.76,0.485]}><sphereGeometry args={[0.055,18,16]}/><meshStandardMaterial color="#c9d5dc" metalness={0.8}/></mesh>
       <mesh position={[0.48,1.08,0.38]}><boxGeometry args={[0.34,0.05,0.22]}/><meshStandardMaterial color="#43586a" metalness={0.65}/></mesh>
     </group>
-    <group position={[-1.5,0.99,1.15]}>
-      <mesh position={[0,0.16,0]}><cylinderGeometry args={[0.018,0.018,0.32,12]}/><meshStandardMaterial color="#9aaab7" metalness={0.82}/></mesh>
-      {[-0.13,0.13].map(x=><mesh key={x} position={[x,0.12,0]} rotation={[0,0,x>0?0.6:-0.6]}><cylinderGeometry args={[0.012,0.012,0.3,10]}/><meshStandardMaterial color="#9aaab7" metalness={0.82}/></mesh>)}
-      <mesh position={[0,0.32,0]}><torusGeometry args={[0.18,0.012,8,24,Math.PI]}/><meshStandardMaterial color="#d8b76d" metalness={0.6}/></mesh>
-    </group>
     <group position={[-2.25,0.99,-0.7]}>
       <mesh position={[0,0.025,0]}><boxGeometry args={[0.9,0.025,0.055]}/><meshStandardMaterial color="#e8e2d1" roughness={0.7}/></mesh>
       {Array.from({length:19},(_,i)=><mesh key={i} position={[-0.42+i*0.047,0.041,0.012]}><boxGeometry args={[0.008,0.008,i%5===0?0.04:0.02]}/><meshStandardMaterial color="#263748"/></mesh>)}
     </group>
-    <group position={[-1.6,0.99,-0.7]}>
+    <group position={[-1.35,0.99,-0.7]}>
       <mesh position={[0,0.02,0]}><boxGeometry args={[0.22,0.025,0.18]}/><meshStandardMaterial color="#d9e1e5" metalness={0.3}/></mesh>
       <mesh position={[0,0.04,0]}><torusGeometry args={[0.075,0.008,8,24,Math.PI]}/><meshStandardMaterial color="#d49c42" metalness={0.65}/></mesh>
     </group>
