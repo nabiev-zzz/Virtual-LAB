@@ -72,30 +72,44 @@ function Bench({ position, color = '#8796a9' }: { position:[number,number,number
 
 function PendulumExperiment({ running, resetToken }: { running: boolean; resetToken: number }) {
   const pivot = useRef<THREE.Group>(null);
-  const elapsed = useRef(0);
+  const angle = useRef(0.48);
+  const angularVelocity = useRef(0);
   const previousReset = useRef(resetToken);
+  const length = 0.94;
+  const gravity = 9.81;
   useFrame((_, delta) => {
     if (previousReset.current !== resetToken) {
-      elapsed.current = 0;
+      angle.current = 0.48;
+      angularVelocity.current = 0;
       previousReset.current = resetToken;
     }
-    if (running) elapsed.current += delta;
-    if (pivot.current) { const length = 0.94; const amplitude = 0.48; const gravity = 9.81; const correction = 1 + (amplitude * amplitude) / 16 + (11 * Math.pow(amplitude, 4)) / 3072; const period = 2 * Math.PI * Math.sqrt(length / gravity) * correction; const omega = (2 * Math.PI) / period; pivot.current.rotation.z = amplitude * Math.cos(elapsed.current * omega); }
+    if (running) {
+      // Nonlinear ideal-pendulum equation: theta'' = -(g/L) sin(theta).
+      // Small fixed substeps keep the numerical integration stable on mobile.
+      const steps = Math.max(1, Math.ceil(Math.min(delta, 0.05) / 0.008));
+      const dt = Math.min(delta, 0.05) / steps;
+      for (let i = 0; i < steps; i++) {
+        const acceleration = -(gravity / length) * Math.sin(angle.current);
+        angularVelocity.current += acceleration * dt;
+        angle.current += angularVelocity.current * dt;
+      }
+    }
+    if (pivot.current) pivot.current.rotation.z = angle.current;
   });
+  const smallAnglePeriod = 2 * Math.PI * Math.sqrt(length / gravity);
   return <group position={[1.8,1.92,-1.6]}>
-    <mesh position={[0,0.02,0]}><boxGeometry args={[0.9,0.07,0.08]}/><meshStandardMaterial color="#53657c" metalness={0.65}/></mesh>
-    <mesh position={[-0.39,-0.36,0]}><boxGeometry args={[0.055,0.72,0.07]}/><meshStandardMaterial color="#53657c" metalness={0.65}/></mesh>
-    <mesh position={[0.39,-0.36,0]}><boxGeometry args={[0.055,0.72,0.07]}/><meshStandardMaterial color="#53657c" metalness={0.65}/></mesh>
+    <mesh position={[0,0.02,0]}><boxGeometry args={[0.9,0.07,0.08]}/><meshStandardMaterial color="#344d59" metalness={0.72} roughness={0.3}/></mesh>
+    <mesh position={[-0.39,-0.36,0]}><boxGeometry args={[0.055,0.72,0.07]}/><meshStandardMaterial color="#344d59" metalness={0.72}/></mesh>
+    <mesh position={[0.39,-0.36,0]}><boxGeometry args={[0.055,0.72,0.07]}/><meshStandardMaterial color="#344d59" metalness={0.72}/></mesh>
     <group ref={pivot}>
-      <mesh position={[0,-0.46,0]}><cylinderGeometry args={[0.018,0.018,0.88,12]}/><meshStandardMaterial color="#d9e3ef" metalness={0.82} roughness={0.24}/></mesh>
-      <mesh position={[0,-0.94,0]} castShadow><sphereGeometry args={[0.14,24,20]}/><meshStandardMaterial color="#d8b66f" metalness={0.78} roughness={0.22}/></mesh>
+      <mesh position={[0,-length/2,0]}><cylinderGeometry args={[0.014,0.014,length,12]}/><meshStandardMaterial color="#d7e0df" metalness={0.85} roughness={0.25}/></mesh>
+      <mesh position={[0,-length,0]} castShadow><sphereGeometry args={[0.14,24,20]}/><meshStandardMaterial color="#c58b42" metalness={0.78} roughness={0.24}/></mesh>
     </group>
-    <mesh position={[0,-0.02,0.055]}><torusGeometry args={[0.055,0.012,8,24]}/><meshStandardMaterial color="#9ba9bd" metalness={0.8}/></mesh>
-    <Text position={[0.62,-0.22,0]} fontSize={0.105} color="#dce8f7" anchorX="left">MAYATNIK</Text>
-    <Text position={[0.62,-0.39,0]} fontSize={0.075} color="#9ba9bd" anchorX="left">T = 2π√(l/g)</Text>
+    <mesh position={[0,-0.02,0.055]}><torusGeometry args={[0.055,0.012,8,24]}/><meshStandardMaterial color="#a6b9b8" metalness={0.8}/></mesh>
+    <Text position={[0.62,-0.22,0]} fontSize={0.105} color="#f0d7a4" anchorX="left">MAYATNIK</Text>
+    <Text position={[0.62,-0.39,0]} fontSize={0.075} color="#d4dfdc" anchorX="left">T₀ ≈ {smallAnglePeriod.toFixed(2)} s</Text>
   </group>;
 }
-
 function MicroscopeExperiment({ objective, focus, illumination }: { objective:number; focus:number; illumination:number }) {
   const turret = useRef<THREE.Group>(null);
   const stage = useRef<THREE.Group>(null);
@@ -135,22 +149,48 @@ function MicroscopeExperiment({ objective, focus, illumination }: { objective:nu
 
 function LabRoom({ pendulumRunning, resetToken, microscopeObjective, microscopeFocus, microscopeLight }: { pendulumRunning: boolean; resetToken: number; microscopeObjective:number; microscopeFocus:number; microscopeLight:number }) {
   return <group position={[-8,0,-5]}>
-    <mesh position={[0,1.55,-3]}><boxGeometry args={[8,3.1,0.18]}/><meshStandardMaterial color="#dce5ef"/></mesh>
-    <mesh position={[-3.9,1.55,0]}><boxGeometry args={[0.18,3.1,6]}/><meshStandardMaterial color="#cbd7e5"/></mesh>
-    <mesh position={[3.9,1.55,0]}><boxGeometry args={[0.18,3.1,6]}/><meshStandardMaterial color="#cbd7e5"/></mesh>
-    <mesh position={[0,0.02,0]}><boxGeometry args={[7.8,0.08,6]}/><meshStandardMaterial color="#52647a"/></mesh>
-    <Bench position={[-1.8,0, -1.6]}/>
-    <Bench position={[1.8,0,-1.6]} color="#788ba0"/>
-    <mesh position={[0,1.85,-2.87]}><boxGeometry args={[2.1,1.05,0.06]}/><meshStandardMaterial color="#202e43" emissive="#172b4c" emissiveIntensity={0.35}/></mesh>
-    <Text position={[0,1.88,-2.82]} fontSize={0.22} color="#a9d6ff" anchorX="center">FIZIKA LABORATORIYASI</Text>
-    <mesh position={[-1.8,1.18,-1.6]}><cylinderGeometry args={[0.16,0.2,0.42,24]}/><meshStandardMaterial color="#7ed8db" transparent opacity={0.72} roughness={0.15}/></mesh>
-    <mesh position={[1.8,1.18,-1.6]}><cylinderGeometry args={[0.13,0.17,0.36,24]}/><meshStandardMaterial color="#b3a0ff" transparent opacity={0.72}/></mesh>
-    <mesh position={[0,1.18,-1.4]}><boxGeometry args={[0.65,0.42,0.45]}/><meshStandardMaterial color="#26344a" metalness={0.4}/></mesh>
+    {/* Warm neutral walls, deep teal lower panels and a durable slate floor. */}
+    <mesh position={[0,1.55,-3]}><boxGeometry args={[8,3.1,0.18]}/><meshStandardMaterial color="#d9e2dc" roughness={0.92}/></mesh>
+    <mesh position={[0,0.78,-2.88]}><boxGeometry args={[7.72,1.45,0.035]}/><meshStandardMaterial color="#526e70" roughness={0.86}/></mesh>
+    <mesh position={[-3.9,1.55,0]}><boxGeometry args={[0.18,3.1,6]}/><meshStandardMaterial color="#d2ddd7" roughness={0.9}/></mesh>
+    <mesh position={[3.9,1.55,0]}><boxGeometry args={[0.18,3.1,6]}/><meshStandardMaterial color="#d2ddd7" roughness={0.9}/></mesh>
+    <mesh position={[0,0.02,0]} receiveShadow><boxGeometry args={[7.8,0.08,6]}/><meshStandardMaterial color="#65777a" roughness={0.78}/></mesh>
+    {/* Ceiling and practical light fixtures. */}
+    <mesh position={[0,3.12,0]}><boxGeometry args={[7.8,0.12,5.9]}/><meshStandardMaterial color="#e8ece5" roughness={0.95}/></mesh>
+    {[-2.2,2.2].map(x=><group key={x}>
+      <mesh position={[x,3.035,0]}><boxGeometry args={[0.95,0.035,1.45]}/><meshStandardMaterial color="#f4e8c9" emissive="#f4e8c9" emissiveIntensity={0.22}/></mesh>
+      <pointLight position={[x,2.85,0]} color="#fff0d2" intensity={0.55} distance={5}/>
+    </group>)}
+    {/* Storage cabinets and glass-front equipment cupboards on the side walls. */}
+    {[-1.85,0.15,2.05].map((z,i)=><group key={z} position={[-3.48,0,z]}>
+      <mesh position={[0,0.58,0]} castShadow><boxGeometry args={[0.62,1.16,1.55]}/><meshStandardMaterial color={i===1?"#34585a":"#405f60"} roughness={0.58}/></mesh>
+      <mesh position={[0.322,0.62,0]}><boxGeometry args={[0.018,0.92,1.34]}/><meshStandardMaterial color="#9db7ad" metalness={0.18} roughness={0.32}/></mesh>
+      {[-0.42,0.42].map(d=><mesh key={d} position={[0.34,0.62,d]}><boxGeometry args={[0.025,0.86,0.018]}/><meshStandardMaterial color="#d2ded4" metalness={0.35}/></mesh>)}
+      <mesh position={[0.36,0.58,0.59]}><sphereGeometry args={[0.035,12,12]}/><meshStandardMaterial color="#c99b55" metalness={0.75}/></mesh>
+      <mesh position={[0,1.19,0]}><boxGeometry args={[0.7,0.07,1.62]}/><meshStandardMaterial color="#293f43" roughness={0.55}/></mesh>
+    </group>)}
+    {/* High windows with restrained daylight on the opposite wall. */}
+    {[-1.75,0.25,2.1].map(z=><group key={z} position={[3.79,2.05,z]}>
+      <mesh><boxGeometry args={[0.035,1.25,1.45]}/><meshStandardMaterial color="#a9c8c5" roughness={0.28} metalness={0.12}/></mesh>
+      <mesh position={[-0.025,0,0]}><boxGeometry args={[0.025,1.34,1.54]}/><meshStandardMaterial color="#f0eee2" roughness={0.55}/></mesh>
+      <mesh position={[-0.045,0,0]}><boxGeometry args={[0.035,0.045,1.48]}/><meshStandardMaterial color="#607b78" metalness={0.45}/></mesh>
+      <mesh position={[-0.045,0,0]}><boxGeometry args={[0.035,1.28,0.045]}/><meshStandardMaterial color="#607b78" metalness={0.45}/></mesh>
+    </group>)}
+    {/* Teaching board and labeled wall panel. */}
+    <mesh position={[0,1.92,-2.82]}><boxGeometry args={[2.35,1.02,0.07]}/><meshStandardMaterial color="#244447" roughness={0.72}/></mesh>
+    <mesh position={[0,2.48,-2.78]}><boxGeometry args={[2.48,0.07,0.1]}/><meshStandardMaterial color="#bd9556" metalness={0.42}/></mesh>
+    <Text position={[0,2.02,-2.77]} fontSize={0.2} color="#e7e4cf" anchorX="center">FIZIKA LABORATORIYASI</Text>
+    <Text position={[0,1.72,-2.77]} fontSize={0.085} color="#b9d1c6" anchorX="center">TAJRIBA · KUZATISH · O‘LCHASH</Text>
+    {/* Work benches with matching steel frames. */}
+    <Bench position={[-1.8,0,-1.6]} color="#9b8b70"/>
+    <Bench position={[1.8,0,-1.6]} color="#9b8b70"/>
+    <mesh position={[-1.8,1.18,-1.6]}><cylinderGeometry args={[0.16,0.2,0.42,24]}/><meshStandardMaterial color="#79a9a1" transparent opacity={0.82} roughness={0.2}/></mesh>
+    <mesh position={[1.8,1.18,-1.6]}><cylinderGeometry args={[0.13,0.17,0.36,24]}/><meshStandardMaterial color="#c18d52" transparent opacity={0.82}/></mesh>
+    <mesh position={[0,1.18,-1.4]}><boxGeometry args={[0.65,0.42,0.45]}/><meshStandardMaterial color="#344c50" metalness={0.32} roughness={0.55}/></mesh>
     <PendulumExperiment running={pendulumRunning} resetToken={resetToken}/>
     <MicroscopeExperiment objective={microscopeObjective} focus={microscopeFocus} illumination={microscopeLight}/>
   </group>;
 }
-
 function CameraRig({ teacherRef }: { teacherRef: { current: THREE.Group | null } }) {
   const { camera } = useThree();
   useFrame(({ clock }, delta) => {
