@@ -270,3 +270,9 @@ fieldset:disabled{opacity:.62}
  .immersive-stage .move-pad{left:12px;bottom:calc(14px + env(safe-area-inset-bottom))}
  .immersive-stage .hint{left:140px;right:100px;bottom:calc(18px + env(safe-area-inset-bottom));}
 }
+
+
+/* Unified single-room laboratory: one continuous island bench and uncluttered overview. */
+.lesson-toggle,.lesson-panel,.teacher-caption.corridor-view-toggle{display:none!important}
+.unified-lab-bench{width:100%}
+@media(max-width:650px){.immersive-stage .move-pad{display:none!important}}

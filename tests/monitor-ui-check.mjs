@@ -53,15 +53,8 @@ try {
     const topicSearchVisible = await page.locator('.immersive-controls').isVisible().catch(() => false);
     if (topicSearchVisible) failures.push(`${viewport.name}: topic picker remains visible after room entry`);
 
-    const lessonPanelInitiallyVisible = await page.locator('.lesson-panel').isVisible().catch(() => false);
-    if (lessonPanelInitiallyVisible) failures.push(`${viewport.name}: digital lesson panel is open by default`);
-    await page.locator('.lesson-toggle').click();
-    if (!(await page.locator('.lesson-panel').isVisible())) failures.push(`${viewport.name}: digital lesson panel did not open`);
-    const roleButton = page.locator('.lesson-panel button').filter({ hasText: 'Kuzatuv rejimi' });
-    if (await roleButton.count()) await roleButton.evaluate(element => element.click());
-    const startLessonButton = page.locator('.lesson-panel button').filter({ hasText: 'Darsni boshlash' });
-    if (await startLessonButton.count()) await startLessonButton.evaluate(element => element.click());
-    await page.locator('.lesson-toggle').evaluate(element => element.click());
+    if (await page.locator('.lesson-toggle,.lesson-panel,.teacher-caption').count()) failures.push(`${viewport.name}: separate AI/teacher overlay is still present`);
+    if (await page.locator('.move-pad').isVisible().catch(() => false)) failures.push(`${viewport.name}: joystick should be hidden inside the one-room lab`);
 
     for (const name of tabNames) {
       const tab = page.locator('.monitor-tabs button').filter({ hasText: name });
@@ -180,14 +173,13 @@ try {
         return { x:r.x, y:r.y, right:r.right, bottom:r.bottom, width:r.width, height:r.height };
       };
       const overlap = (a,b) => !!a && !!b && a.x < b.right && a.right > b.x && a.y < b.bottom && a.bottom > b.y;
-      const corridor = rect('.corridor-view-toggle');
       const joystick = rect('.move-pad');
       const fps = rect('.performance-hud');
-      return { corridor, joystick, fps, corridorJoystickOverlap:overlap(corridor,joystick), corridorFpsOverlap:overlap(corridor,fps), joystickFpsOverlap:overlap(joystick,fps) };
+      return { joystick, fps, joystickFpsOverlap:overlap(joystick,fps) };
     });
     diagnostics[diagnostics.length-1].overlays = overlays;
-    if (!await page.locator('.move-pad').isVisible().catch(() => false)) failures.push(`${viewport.name}: joystick did not return after leaving monitor mode`);
-    if (overlays.corridorJoystickOverlap || overlays.corridorFpsOverlap || overlays.joystickFpsOverlap) failures.push(`${viewport.name}: corridor, joystick and FPS overlays overlap`);
+    if (await page.locator('.move-pad').isVisible().catch(() => false)) failures.push(`${viewport.name}: joystick appeared inside the lab after leaving monitor mode`);
+    if (overlays.joystickFpsOverlap) failures.push(`${viewport.name}: joystick and FPS overlays overlap`);
     await context.close();
   }
 } finally {
