@@ -31,18 +31,22 @@ function Teacher({ destination, teacherRef, movement, yaw }: { destination: [num
   const rightLeg = useRef<THREE.Group>(null);
   const target = useMemo(() => new THREE.Vector3(...destination), [destination]);
   const previousLabTarget = useRef(destination[0] < -4);
+  const manualControl = useRef(false);
   useFrame(({ clock }, delta) => {
     if (!ref.current) return;
     const position = ref.current.position;
     const isLabDestination = destination[0] < -4;
     if (previousLabTarget.current !== isLabDestination) {
       ref.current.userData.routeStage = 0;
+      manualControl.current = false;
       previousLabTarget.current = isLabDestination;
     }
     const movingByInput = Math.hypot(movement[0], movement[1]) > 0.08;
     const speed = 2.35;
     let walking = movingByInput;
     if (movingByInput) {
+      // Once the learner takes control, never auto-walk back to the original waypoint.
+      manualControl.current = true;
       const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
       const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
       const direction = forward.multiplyScalar(movement[1]).add(right.multiplyScalar(movement[0])).normalize();
@@ -51,7 +55,8 @@ function Teacher({ destination, teacherRef, movement, yaw }: { destination: [num
       const nextZ = position.z + direction.z * step;
       if (isWalkablePosition(nextX, position.z)) position.x = nextX;
       if (isWalkablePosition(position.x, nextZ)) position.z = nextZ;
-    } else {
+    } else if (!manualControl.current) {
+      // Auto navigation is only for the initial trip to/from the selected room.
       const routeStage = ref.current.userData.routeStage ?? 0;
       const needsExitRoute = !isLabDestination && position.x < -4.2 && routeStage === 0;
       const waypoint = (isLabDestination || needsExitRoute) && routeStage === 0
@@ -70,6 +75,9 @@ function Teacher({ destination, teacherRef, movement, yaw }: { destination: [num
       } else if ((isLabDestination || needsExitRoute) && routeStage === 0) {
         ref.current.userData.routeStage = 1;
       }
+    } else {
+      // Manual movement released: remain exactly where the learner stopped.
+      walking = false;
     }
     ref.current.userData.walking = walking;
     ref.current.rotation.y = THREE.MathUtils.damp(ref.current.rotation.y, yaw, 9, delta);
