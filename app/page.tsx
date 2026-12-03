@@ -887,38 +887,43 @@ function CameraRig({ teacherRef, roomRef, yaw, onYawChange, movement, monitorFoc
   return null;
 }
 
-function CorridorScene({ selected, pendulumRunning, resetToken, microscopeObjective, microscopeFocus, microscopeLight, movement, yaw, onYawChange, cameraZoom, cameraResetToken, renderQuality, canControl, activeExperiment, setActiveExperiment, monitorFocused, onMonitorClick, onMonitorBack }: { selected:boolean; pendulumRunning:boolean; resetToken:number; microscopeObjective:number; microscopeFocus:number; microscopeLight:number; movement:[number,number]; yaw:number; onYawChange:(value:number)=>void; cameraZoom:number; cameraResetToken:number; renderQuality:'high'|'balanced'|'low'; canControl:boolean; activeExperiment:ExperimentId; setActiveExperiment:(id:ExperimentId)=>void; monitorFocused:boolean; onMonitorClick:()=>void; onMonitorBack:()=>void }) {
-  const destination:[number,number,number] = selected ? [-5.5,0,-3] : [0,0,10];
-  const teacherRef = useRef<THREE.Group>(null);
-  const roomRef = useRef<THREE.Group>(null);
+function CorridorScene({ renderQuality, canControl, activeExperiment }: { selected:boolean; pendulumRunning:boolean; resetToken:number; microscopeObjective:number; microscopeFocus:number; microscopeLight:number; movement:[number,number]; yaw:number; onYawChange:(value:number)=>void; cameraZoom:number; cameraResetToken:number; renderQuality:'high'|'balanced'|'low'; canControl:boolean; activeExperiment:ExperimentId; setActiveExperiment:(id:ExperimentId)=>void; monitorFocused:boolean; onMonitorClick:()=>void; onMonitorBack:()=>void }) {
   return <>
-    <color attach="background" args={['#101827']}/>
-    <fog attach="fog" args={['#101827',18,42]}/>
-    <ambientLight intensity={0.42} color="#dce8f2"/>
-    <hemisphereLight args={["#d9edff", "#4b514d", 0.62]}/>
-    <directionalLight position={[-5,9,4]} intensity={2.25} color="#fff1d9" castShadow={renderQuality !== 'low'}
+    <color attach="background" args={['#e9edf0']}/>
+    <ambientLight intensity={0.82} color="#ffffff"/>
+    <hemisphereLight args={["#ffffff", "#7b8992", 0.7]}/>
+    <directionalLight position={[-4,8,6]} intensity={2.1} color="#fff8ed" castShadow={renderQuality !== 'low'}
       shadow-mapSize-width={renderQuality === 'high' ? 1024 : 512} shadow-mapSize-height={renderQuality === 'high' ? 1024 : 512}
-      shadow-camera-left={-14} shadow-camera-right={5}
-      shadow-camera-top={7} shadow-camera-bottom={-7}
-      shadow-bias={-0.00012} shadow-normalBias={0.025}/>
-    <pointLight position={[0,3,3]} intensity={1.1} color="#c6bcff"/>
-    <mesh position={[0,-0.12,-2]} receiveShadow><boxGeometry args={[8,0.24,34]}/><meshStandardMaterial color="#34445a" roughness={0.7}/></mesh>
-    <mesh position={[0,3.25,-2]}><boxGeometry args={[8,0.2,34]}/><meshStandardMaterial color="#dce4ef" roughness={0.85}/></mesh>
-    <mesh position={[4,1.6,-2]}><boxGeometry args={[0.18,3.2,34]}/><meshStandardMaterial color="#c9d5e3" roughness={0.9}/></mesh>
-    <mesh position={[-4,1.6,-11.45]}><boxGeometry args={[0.18,3.2,15.1]}/><meshStandardMaterial color="#c9d5e3" roughness={0.9}/></mesh>
-    <mesh position={[-4,1.6,6.45]}><boxGeometry args={[0.18,3.2,12.9]}/><meshStandardMaterial color="#c9d5e3" roughness={0.9}/></mesh>
-    {[-13,-8,-3,2,7,12].map((z,i)=><group key={z}>
-      <Door x={-3.89} z={z} label={i===2?'FIZIKA LAB':'LAB '+String(i+1).padStart(2,'0')} active={i===2}/>
-      <Door x={3.89} z={z} label={'LAB '+String(i+7).padStart(2,'0')}/>
-      <mesh position={[0,3.12,z]}><boxGeometry args={[1.2,0.035,0.18]}/><meshStandardMaterial color="#f3d58b" emissive="#f3d58b" emissiveIntensity={0.8}/></mesh>
-    </group>)}
-    {[-12,-6,0,6,12].map(z=><group key={z}><mesh position={[-2.2,3.05,z]}><boxGeometry args={[1.2,0.045,1.1]}/><meshStandardMaterial color="#fff0c8" emissive="#ffe5ad" emissiveIntensity={0.7}/></mesh><mesh position={[2.2,3.05,z]}><boxGeometry args={[1.2,0.045,1.1]}/><meshStandardMaterial color="#fff0c8" emissive="#ffe5ad" emissiveIntensity={0.7}/></mesh></group>)}
-    <LabRoom canControl={canControl} activeExperiment={activeExperiment} setActiveExperiment={setActiveExperiment} onMonitorClick={onMonitorClick} onMonitorBack={onMonitorBack} monitorFocused={monitorFocused} roomRef={roomRef}/>
-    {renderQuality !== 'low' && <ContactShadows position={[-8,0.012,-5]} opacity={0.28} scale={8.5} blur={2.4} far={4.5} resolution={renderQuality === 'high' ? 256 : 128}/>}
-    <Teacher destination={destination} teacherRef={teacherRef} movement={movement} yaw={yaw}/>
-    <CameraRig teacherRef={teacherRef} roomRef={roomRef} yaw={yaw} onYawChange={onYawChange} movement={movement} monitorFocused={monitorFocused} selected={selected} cameraZoom={cameraZoom} resetToken={cameraResetToken}/>
-    <Environment preset="warehouse"/>
+      shadow-camera-left={-7} shadow-camera-right={7} shadow-camera-top={6} shadow-camera-bottom={-6}/>
+    <mesh position={[0,-0.14,0]} receiveShadow><boxGeometry args={[9,0.28,5.8]}/><meshStandardMaterial color="#d6dde0" roughness={0.82}/></mesh>
+    <mesh position={[0,-0.02,0]} receiveShadow><boxGeometry args={[8.5,0.06,5.3]}/><meshStandardMaterial color="#f4f5f3" roughness={0.7}/></mesh>
+    <MechanicalTableKit canControl={canControl} activeExperiment={activeExperiment}/>
+    <Environment preset="studio"/>
   </>;
+}
+
+function WorkbenchTelemetry({ experiment }: { experiment:ExperimentId }) {
+  const snapshot=useSyncExternalStore(subscribePhysics,()=>getPhysicsSnapshot(experiment),()=>getPhysicsSnapshot(experiment));
+  const latest=snapshot.latest;
+  const rotation=experiment==='rotation';
+  const unit=rotation?'rad':'m';
+  const velocityUnit=rotation?'rad/s':'m/s';
+  const accelerationUnit=rotation?'rad/s²':'m/s²';
+  return <aside className="data-panel">
+    <div className="panel-kicker">O‘LCHOVLAR · LIVE</div>
+    <h2>Natijalar</h2>
+    <div className="metric-grid">
+      <div className="metric"><span>Vaqt</span><strong>{latest.time.toFixed(2)} <small>s</small></strong></div>
+      <div className="metric"><span>Siljish</span><strong>{latest.s.toFixed(3)} <small>{unit}</small></strong></div>
+      <div className="metric"><span>Tezlik</span><strong>{latest.v.toFixed(3)} <small>{velocityUnit}</small></strong></div>
+      <div className="metric"><span>Tezlanish</span><strong>{latest.a.toFixed(3)} <small>{accelerationUnit}</small></strong></div>
+    </div>
+    <div className="data-divider"/>
+    <div className="panel-kicker">TAJRIBA HOLATI</div>
+    <div className="data-row"><span>Yozilgan o‘lchovlar</span><b>{snapshot.samples.length}</b></div>
+    {latest.theoreticalA!==undefined&&<div className="data-row"><span>Nazariy tezlanish</span><b>{latest.theoreticalA.toFixed(3)} {accelerationUnit}</b></div>}
+    <p className="data-note">Ko‘rsatkichlar tajriba simulyatsiyasidan olinadi. Fizik model va o‘lchovlar alohida saqlanadi.</p>
+  </aside>;
 }
 
 function FrameRateMonitor({ onFpsChange }: { onFpsChange:(fps:number)=>void }) {
@@ -1005,34 +1010,49 @@ export default function Home() {
   }
   function chooseTopic(topic:typeof topics[number]) { setActiveTopic(topic); setSelected(true); setMonitorFocused(false); setMovement([0,0]); setCameraZoom(1); setQuery(""); }
   return <>
-    <main className="shell">
-      <header className="topbar"><div className="brand"><span className="brand-mark">V</span><span>VIRTUAL <b>LAB</b></span></div><span className="status"><i/> 3D MUHIT TAYYOR</span></header>
-      <section className="intro home-intro"><div className="eyebrow">VIRTUAL SCIENCE CAMPUS</div><h1>Bilim sari <span>yo‘l</span>.</h1><p>Fizika va boshqa fanlarni interaktiv 3D tajribalar orqali o‘rganing. Mavzuni tanlang, laboratoriyaga kiring va jarayonni harakatda kuzating.</p>
-        <button className="launch-3d" onClick={()=>setImmersive(true)}><span className="launch-icon">▶</span><span><b>Mavzularni 3D formatda o‘rganing</b><small>Interaktiv laboratoriyani ochish</small></span><span className="launch-arrow">↗</span></button>
+    <main className="home-shell">
+      <header className="home-topbar"><div className="brand"><span className="brand-mark">V</span><span>VIRTUAL <b>LAB</b></span></div><span className="home-status">SCIENTIFIC WORKBENCH</span></header>
+      <section className="home-hero">
+        <div className="eyebrow">ILMIY TAJRIBA MUHITI</div>
+        <h1>Fizikani <span>sinab ko‘ring.</span></h1>
+        <p>Formulani yodlash bilan cheklanmaymiz. Tajriba qurilmasini boshqaring, parametrlarni o‘zgartiring va natijani o‘lchovlar orqali tahlil qiling.</p>
+        <button className="launch-workbench" onClick={()=>setImmersive(true)}><span className="launch-symbol">↗</span><span><b>Ish maydonini ochish</b><small>Mexanika · interaktiv simulyatsiyalar</small></span></button>
       </section>
-      <footer><span>VIRTUAL LAB · INTERACTIVE SCIENCE</span><span>TAJRIBALAR O‘QITUVCHI NAZORATIDA</span></footer>
+      <footer className="home-footer"><span>VIRTUAL LAB / SCIENTIFIC WORKBENCH</span><span>TAJRIBALAR O‘QITUVCHI NAZORATIDA</span></footer>
     </main>
-    {immersive && <section className="immersive" role="dialog" aria-modal="true" aria-label="3D virtual laboratoriya">
-      <header className="immersive-top"><div className="brand"><span className="brand-mark">V</span><span>VIRTUAL <b>LAB</b></span></div><div className="immersive-heading"><b>3D MAVZULAR LABORATORIYASI</b><small>Mavzuni tanlang — ustoz laboratoriyaga yo‘l oladi</small></div><button className="exit-3d" onClick={()=>{setImmersive(false);setSelected(false);setMonitorFocused(false);setMovement([0,0]);}} aria-label="Asosiy saytga qaytish">✕ <span>Saytga qaytish</span></button></header>
-      {!selected && <div className="immersive-controls">
-        <div className="immersive-search"><label htmlFor="topic-search">MAVZUNI TANLANG</label><input id="topic-search" aria-label="Mavzu qidirish" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Masalan: Mexanik harakat..." />{query && <button className="clear" onClick={()=>{setQuery('');setSelected(false);setActiveTopic(null)}}>Tozalash</button>}</div>
-        {query && <div className="immersive-results">{filtered.length ? filtered.map(topic=><button key={topic.id} className="result" onClick={()=>chooseTopic(topic)}><span>{topic.title}</span><small>{topic.room} ↗</small></button>) : <div className="no-results">Bu mavzu hozircha topilmadi.</div>}</div>}
+    {immersive && <section className="workbench-app" role="dialog" aria-modal="true" aria-label="Virtual LAB ilmiy ish maydoni">
+      <header className="workbench-topbar">
+        <div className="brand"><span className="brand-mark">V</span><span>VIRTUAL <b>LAB</b></span></div>
+        <div className="workbench-title"><b>SCIENTIFIC WORKBENCH</b><small>{selected ? 'Mexanika / '+(activeTopic?.title || 'Tajriba') : 'Tajriba to‘plamini tanlang'}</small></div>
+        <button className="close-workbench" onClick={()=>{setImmersive(false);setSelected(false);setActiveTopic(null);}}>Yopish <span>×</span></button>
+      </header>
+      {!selected ? <section className="topic-picker">
+        <div className="panel-kicker">TAJRIBA TO‘PLAMI</div>
+        <h1>Ishni nimadan boshlaymiz?</h1>
+        <p>Tanlangan mavzu uchun mavjud tajribalar yagona ilmiy ish maydonida ochiladi.</p>
+        <button className="topic-card" onClick={()=>chooseTopic(topics[0])}><span className="topic-index">01</span><span><b>Mexanik harakat</b><small>Qiya tekislik, havo relsi, otish, erkin tushish va aylanish</small></span><span className="topic-arrow">→</span></button>
+      </section> : <div className="workbench-layout">
+        <aside className="experiment-nav">
+          <div className="panel-kicker">MEXANIKA</div>
+          <h2>Tajribalar</h2>
+          {([{id:'incline',label:'Qiya tekislik',code:'01'},{id:'air-track',label:'Havo relsi',code:'02'},{id:'projectile',label:'Burchak ostida otish',code:'03'},{id:'free-fall',label:'Erkin tushish',code:'04'},{id:'rotation',label:'Aylanma harakat',code:'05'}] as {id:ExperimentId;label:string;code:string}[]).map(item=><button key={item.id} className={'experiment-link '+(activeExperiment===item.id?'active':'')} onClick={()=>setActiveExperiment(item.id)}><span>{item.code}</span><b>{item.label}</b></button>)}
+          <div className="nav-bottom"><span className="status-led"/> O‘qituvchi nazoratida</div>
+        </aside>
+        <main className="workbench-center">
+          <div className="stage-heading"><div><div className="panel-kicker">3D SIMULYATSIYA</div><h1>{activeExperiment==='incline'?'Qiya tekislik':activeExperiment==='air-track'?'Havo relsi':activeExperiment==='projectile'?'Burchak ostida otish':activeExperiment==='free-fall'?'Erkin tushish':'Aylanma harakat'}</h1></div><button className="back-topics" onClick={()=>{setSelected(false);setActiveTopic(null);}}>← Mavzular</button></div>
+          <div className="workbench-canvas">
+            <Canvas shadows={renderQuality!=='low'} dpr={renderQuality==='high'?[1,1.5]:renderQuality==='balanced'?[0.8,1.1]:[0.65,0.85]} gl={{antialias:renderQuality==='high',powerPreference:'high-performance',alpha:false}} performance={{min:0.55,max:1,debounce:250}} camera={{position:[0,5.6,9.6],fov:43}}>
+              <PerformanceMonitor onDecline={()=>setRenderQuality('low')} onIncline={()=>setRenderQuality(deviceClass==='mobile'?'balanced':'high')}/>
+              <FrameRateMonitor onFpsChange={setFps}/>
+              <CorridorScene selected={selected} pendulumRunning={pendulumRunning} resetToken={pendulumResetToken} microscopeObjective={microscopeObjective} microscopeFocus={microscopeFocus} microscopeLight={microscopeLight} movement={[0,0]} yaw={0} onYawChange={()=>{}} cameraZoom={1} cameraResetToken={cameraResetToken} renderQuality={renderQuality} canControl={canControl} activeExperiment={activeExperiment} setActiveExperiment={setActiveExperiment} monitorFocused={false} onMonitorClick={()=>{}} onMonitorBack={()=>{}}/>
+            </Canvas>
+            <div className="canvas-caption"><span>MODEL: RK4 / FIXED STEP 1⁄240 s</span><span>{fps || '—'} FPS · {renderQuality.toUpperCase()}</span></div>
+          </div>
+          <div className="workbench-instruction">Qurilma ustidagi boshqaruvlar orqali parametrlarni o‘zgartiring. Simulyatsiya fizik vaqt bo‘yicha hisoblanadi.</div>
+        </main>
+        <WorkbenchTelemetry experiment={activeExperiment}/>
       </div>}
-      <div className="immersive-stage" onWheel={event=>{if(!selected||monitorFocused)return;setCameraZoom(value=>THREE.MathUtils.clamp(value+(event.deltaY<0?0.08:-0.08),0.75,1.5));}} onPointerDown={event=>{ if (monitorFocused || (event.target as HTMLElement).closest('button, input, select, label')) return; dragRef.current={x:event.clientX,y:event.clientY}; }} onPointerMove={event=>{ if(monitorFocused || !dragRef.current) return; const dx=event.clientX-dragRef.current.x; dragRef.current={x:event.clientX,y:event.clientY}; setYaw(value=>value-dx*0.004); }} onPointerUp={()=>{dragRef.current=null;}} onPointerCancel={()=>{dragRef.current=null;}}><div className="viewport-label">BIRINCHI SHAXS · USTOZ KO‘ZI BILAN</div><Canvas
-        shadows={renderQuality !== 'low'}
-        dpr={renderQuality === 'high' ? [1, 1.5] : renderQuality === 'balanced' ? [0.8, 1.1] : [0.65, 0.85]}
-        gl={{ antialias: renderQuality === 'high', powerPreference: 'high-performance', alpha: false }}
-        performance={{ min: 0.55, max: 1, debounce: 250 }}
-        camera={{position:[0,1.62,10],fov:76}}
-      >
-        <PerformanceMonitor
-          onDecline={() => setRenderQuality('low')}
-          onIncline={() => setRenderQuality(deviceClass === 'mobile' ? 'balanced' : 'high')}
-        />
-        <FrameRateMonitor onFpsChange={setFps}/>
-        <CorridorScene selected={selected} pendulumRunning={pendulumRunning} resetToken={pendulumResetToken} microscopeObjective={microscopeObjective} microscopeFocus={microscopeFocus} microscopeLight={microscopeLight} movement={movement} yaw={yaw} onYawChange={setYaw} cameraZoom={cameraZoom} cameraResetToken={cameraResetToken} renderQuality={renderQuality} canControl={canControl} activeExperiment={activeExperiment} setActiveExperiment={setActiveExperiment} monitorFocused={monitorFocused} onMonitorClick={()=>{setMovement([0,0]);setMonitorFocused(true);}} onMonitorBack={()=>{setMovement([0,0]);setMonitorFocused(false);}}/>
-      </Canvas>{!monitorFocused && <><div className="camera-controls" aria-label="Kamera boshqaruvi">{selected && <button className="camera-overview" onClick={()=>{setMovement([0,0]);setCameraZoom(1);setMonitorFocused(false);setCameraResetToken(value=>value+1);}}>Umumiy ko‘rinish</button>}<button aria-label="Kattalashtirish" onClick={()=>setCameraZoom(value=>THREE.MathUtils.clamp(value+0.12,0.75,1.5))}>＋</button><button aria-label="Kichraytirish" onClick={()=>setCameraZoom(value=>THREE.MathUtils.clamp(value-0.12,0.75,1.5))}>−</button></div><div className="move-pad" aria-label="Yurish boshqaruvi"><button aria-label="Oldinga yurish" onPointerDown={()=>setMovement([0,1])} onPointerUp={()=>setMovement([0,0])} onPointerLeave={()=>setMovement([0,0])} onPointerCancel={()=>setMovement([0,0])}>▲</button><button aria-label="Chapga yurish" onPointerDown={()=>setMovement([-1,0])} onPointerUp={()=>setMovement([0,0])} onPointerLeave={()=>setMovement([0,0])} onPointerCancel={()=>setMovement([0,0])}>◀</button><button aria-label="Orqaga yurish" onPointerDown={()=>setMovement([0,-1])} onPointerUp={()=>setMovement([0,0])} onPointerLeave={()=>setMovement([0,0])} onPointerCancel={()=>setMovement([0,0])}>▼</button><button aria-label="O‘ngga yurish" onPointerDown={()=>setMovement([1,0])} onPointerUp={()=>setMovement([0,0])} onPointerLeave={()=>setMovement([0,0])} onPointerCancel={()=>setMovement([0,0])}>▶</button></div></>}{!monitorFocused && showHint && <div className="hint">Ekranni suring — qarash · joystick — yurish · + / − — yaqinlashtirish</div>}<div className="performance-hud"><b>{fps || '--'} FPS</b><span>{renderQuality === 'high' ? 'Yuqori' : renderQuality === 'balanced' ? 'Balansli' : 'Tejamkor'} · {deviceClass === 'mobile' ? 'Telefon' : 'Kompyuter'}</span></div></div>
-      <div className="immersive-footer"><span>3D TAJRIBA MUHITI</span><span>TAJRIBALAR O‘QITUVCHI NAZORATIDA</span></div>
     </section>}
   </>;
+}
 }
