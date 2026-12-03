@@ -224,38 +224,38 @@ fieldset:disabled{opacity:.62}
 
 
 /* Single wall-mounted 16:9 teaching monitor */
-   .monitor-tabs{position:relative;width:1800px;display:flex;align-items:center;gap:12px;padding:20px 24px;border:1px solid #66889a;border-radius:12px;background:rgba(8,20,31,.97);box-shadow:0 8px 24px #0009;font-family:Inter,Arial,sans-serif;pointer-events:auto}
- .monitor-tabs button{flex:1;min-width:0;border:1px solid #476477;border-radius:8px;padding:8px 5px;background:#1b3040;color:#eaf6fb;font:700 26px Inter,Arial,sans-serif;white-space:nowrap;cursor:pointer}
+   .monitor-tabs{position:relative;width:640px;display:flex;align-items:center;gap:6px;padding:8px 10px;border:1px solid #66889a;border-radius:12px;background:rgba(8,20,31,.97);box-shadow:0 8px 24px #0009;font-family:Inter,Arial,sans-serif;pointer-events:auto}
+ .monitor-tabs button{flex:1;min-width:0;border:1px solid #476477;border-radius:8px;padding:8px 5px;background:#1b3040;color:#eaf6fb;font:700 12px Inter,Arial,sans-serif;white-space:nowrap;cursor:pointer}
 .monitor-tabs button.active{background:#237b91;border-color:#67d8e7;color:#fff;box-shadow:0 0 0 2px #67d8e733}
  .monitor-tabs button.monitor-back{position:static;flex:0 0 auto;background:#463d79;border-color:#8c80e0}
-   .monitor-controls{width:600px!important;padding:20px!important}
-  .monitor-controls label,.monitor-controls b,.monitor-controls span{font-size:24px!important}
-  .monitor-controls button{font-size:24px!important;padding:12px 14px!important}
- .monitor-controls input[type=range]{height:28px}
-   .monitor-analytics{width:600px!important;max-height:480px;overflow:auto;font-size:24px!important;padding:20px!important}
-  .monitor-analytics button{font-size:22px!important;padding:10px 14px!important}
-   .monitor-analytics svg{height:120px!important}
+   .monitor-controls{width:290px!important;max-height:240px;overflow:auto;padding:8px!important}
+  .monitor-controls label,.monitor-controls b,.monitor-controls span{font-size:12px!important}
+  .monitor-controls button{font-size:12px!important;padding:6px 8px!important}
+ .monitor-controls input[type=range]{height:16px}
+   .monitor-analytics{width:290px!important;max-height:240px;overflow:auto;font-size:12px!important;padding:8px!important}
+  .monitor-analytics button{font-size:12px!important;padding:6px 8px!important}
+   .monitor-analytics svg{height:70px!important}
 .monitor-analytics svg text{font-size:8px!important}
 .monitor-graphs{min-height:92px}
-  .monitor-results{font-size:24px!important}
-.monitor-results span,.monitor-results b{font-size:24px!important}
+  .monitor-results{font-size:12px!important}
+.monitor-results span,.monitor-results b{font-size:12px!important}
 .lesson-toggle{position:absolute;z-index:13;top:72px;right:16px;border:1px solid #6f68b7;border-radius:9px;background:#171c35;color:#f2efff;padding:9px 13px;font:700 12px Inter,Arial,sans-serif;box-shadow:0 5px 18px #0006;cursor:pointer}
 .lesson-panel{z-index:14;top:116px;right:16px;max-height:min(70dvh,680px);overflow:auto}
 @media(max-width:650px){
-  .monitor-tabs{width:800px;gap:8px;padding:12px;border-radius:8px}
-  .monitor-tabs button{font-size:24px;padding:12px 8px;white-space:normal;line-height:1.1}
+  .monitor-tabs{width:640px;gap:5px;padding:8px;border-radius:8px}
+  .monitor-tabs button{font-size:20px;padding:8px 5px;white-space:normal;line-height:1.1}
  .monitor-tabs button.monitor-back{position:static;flex:0 0 auto;padding:7px 6px}
  .lesson-toggle{top:58px;right:10px;padding:7px 9px;font-size:10px}
  .lesson-panel{top:96px;right:8px;width:min(250px,calc(100% - 16px));max-height:calc(100dvh - 112px)}
-  .monitor-controls{width:420px!important;padding:14px!important;max-height:300px;overflow:auto}
-  .monitor-controls label,.monitor-controls b,.monitor-controls span{font-size:24px!important}
-  .monitor-controls button{font-size:24px!important;padding:10px!important}
-  .monitor-analytics{width:420px!important;max-height:300px;overflow:auto;padding:14px!important;font-size:22px!important}
-  .monitor-analytics svg{height:90px!important}
+  .monitor-controls{width:290px!important;padding:8px!important;max-height:240px;overflow:auto}
+  .monitor-controls label,.monitor-controls b,.monitor-controls span{font-size:20px!important}
+  .monitor-controls button{font-size:20px!important;padding:6px!important}
+  .monitor-analytics{width:290px!important;max-height:240px;overflow:auto;padding:8px!important;font-size:20px!important}
+  .monitor-analytics svg{height:70px!important}
  .monitor-analytics svg text{font-size:7px!important}
  .monitor-graphs{min-height:82px}
-  .monitor-results{font-size:22px!important}
- .monitor-results span,.monitor-results b{font-size:22px!important}
+  .monitor-results{font-size:20px!important}
+ .monitor-results span,.monitor-results b{font-size:20px!important}
 }
 /* Keep the navigation, joystick, FPS and captions in separate safe areas. */
   .immersive-stage .teacher-caption{left:14px;right:auto;top:72px;bottom:auto;max-width:min(280px,55vw);border:1px solid #ffffff20;background:#0b1220dc;color:#edf2ff;cursor:pointer;text-align:left;font:inherit}
