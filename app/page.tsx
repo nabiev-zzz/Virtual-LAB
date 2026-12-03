@@ -301,15 +301,18 @@ function MechanicalTableKit() {
     </group>
     {/* Vertical measuring grid and electromagnetic ball-release unit. */}
     <group position={[-2,0,1.15]}>
-      <mesh position={[0.55,1.7,-0.18]}><boxGeometry args={[0.025,1.35,0.025]}/>{steel}</mesh>
-      <mesh position={[0.55,1.7,-0.18]}><boxGeometry args={[0.78,1.35,0.018]}/><meshStandardMaterial color="#9bd4e6" transparent opacity={0.16} roughness={0.2}/></mesh>
-      {Array.from({length:9},(_,i)=><mesh key={'gh'+i} position={[0.55,1.08+i*0.155,-0.16]}><boxGeometry args={[0.78,0.008,0.012]}/><meshStandardMaterial color="#5caecb" transparent opacity={0.72}/></mesh>)}
+      {[-0.38,0.38].map(dx=><group key={dx}>
+        <mesh position={[0.55+dx,1.7,-0.18]}><boxGeometry args={[0.025,1.35,0.025]}/>{steel}</mesh>
+        <mesh position={[0.55+dx,0.99,-0.18]}><boxGeometry args={[0.14,0.06,0.18]}/><meshStandardMaterial color="#53677b" metalness={0.72}/></mesh>
+      </group>)}
+      <mesh position={[0.55,1.7,-0.18]}><boxGeometry args={[0.72,1.35,0.018]}/><meshStandardMaterial color="#9bd4e6" transparent opacity={0.16} roughness={0.2}/></mesh>
+      {Array.from({length:9},(_,i)=><mesh key={'gh'+i} position={[0.55,1.08+i*0.155,-0.16]}><boxGeometry args={[0.72,0.008,0.012]}/><meshStandardMaterial color="#5caecb" transparent opacity={0.72}/></mesh>)}
       {Array.from({length:6},(_,i)=><mesh key={'gv'+i} position={[0.19+i*0.144,1.7,-0.16]}><boxGeometry args={[0.008,1.35,0.012]}/><meshStandardMaterial color="#5caecb" transparent opacity={0.72}/></mesh>)}
       <mesh position={[0.48,1.43,0.38]}><boxGeometry args={[0.07,0.95,0.07]}/>{steel}</mesh>
       <mesh position={[0.48,1.94,0.38]}><boxGeometry args={[0.32,0.12,0.18]}/><meshStandardMaterial color="#334b61" metalness={0.72}/></mesh>
       <mesh position={[0.48,1.86,0.485]}><cylinderGeometry args={[0.075,0.075,0.05,20]}/><meshStandardMaterial color="#d79c45" metalness={0.72}/></mesh>
       <mesh position={[0.48,1.76,0.485]}><sphereGeometry args={[0.055,18,16]}/><meshStandardMaterial color="#c9d5dc" metalness={0.8}/></mesh>
-      <mesh position={[0.48,1.08,0.38]}><boxGeometry args={[0.34,0.05,0.22]}/><meshStandardMaterial color="#43586a" metalness={0.65}/></mesh>
+      <mesh position={[0.48,0.99,0.38]}><boxGeometry args={[0.34,0.05,0.22]}/><meshStandardMaterial color="#43586a" metalness={0.65}/></mesh>
     </group>
     <group position={[-2.25,0.99,-0.7]}>
       <mesh position={[0,0.025,0]}><boxGeometry args={[0.9,0.025,0.055]}/><meshStandardMaterial color="#e8e2d1" roughness={0.7}/></mesh>
