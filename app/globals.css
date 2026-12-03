@@ -20,3 +20,10 @@
 .immersive-stage .viewport-label{top:14px;left:14px}.immersive-stage .hint{bottom:14px;left:14px}.immersive-stage .teacher-caption{right:14px;bottom:14px}
 .immersive-footer{flex:0 0 16px;display:flex;justify-content:space-between;color:#65748a;font-size:8px;letter-spacing:1.2px}
 @media(max-width:650px){.home-intro{padding-top:22vh;padding-bottom:18vh}.launch-3d{padding:16px}.immersive{padding:9px;gap:9px}.immersive-top{height:48px;flex-basis:48px;gap:10px}.immersive-heading{display:none}.exit-3d{padding:9px 10px}.exit-3d span{display:inline}.immersive-search{gap:6px;padding:7px}.immersive-search label{font-size:8px}.immersive-search input{font-size:11px}.immersive-stage{border-radius:10px}.immersive-footer{font-size:7px;letter-spacing:.5px}}
+
+/* Interactive physics controls */
+.simulation-controls{position:absolute;z-index:4;top:14px;right:14px;display:flex;align-items:center;gap:7px;padding:7px 9px;border:1px solid #ffffff24;border-radius:10px;background:#0b1220df;backdrop-filter:blur(10px)}
+.simulation-controls span{padding:0 7px;color:#a99cff;font-size:9px;font-weight:700;letter-spacing:1px}
+.simulation-controls button{border:1px solid #ffffff24;border-radius:7px;background:#1a2740;color:#edf2ff;padding:8px 10px;font:inherit;font-size:10px;cursor:pointer;white-space:nowrap}
+.simulation-controls button:hover{background:#303d5d;border-color:#8e7dff}
+@media(max-width:650px){.simulation-controls{top:8px;right:8px;gap:4px;padding:5px}.simulation-controls span{font-size:8px;padding:0 4px}.simulation-controls button{padding:7px 8px;font-size:9px}}
