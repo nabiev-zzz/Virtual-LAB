@@ -1,50 +1,111 @@
 'use client';
 
-import { Canvas } from '@react-three/fiber';
-import { Environment, OrbitControls } from '@react-three/drei';
+import { useMemo, useRef, useState } from 'react';
+import { Canvas, useFrame } from '@react-three/fiber';
+import { Environment, OrbitControls, Text } from '@react-three/drei';
+import * as THREE from 'three';
 
-function LabPreview() {
-  return (
-    <>
-      <ambientLight intensity={0.65} />
-      <directionalLight position={[5, 8, 5]} intensity={2} castShadow />
-      <mesh position={[0, -0.12, 0]} receiveShadow>
-        <boxGeometry args={[12, 0.24, 9]} />
-        <meshStandardMaterial color="#273449" roughness={0.82} />
-      </mesh>
-      <mesh position={[0, 1.45, -4.35]}>
-        <boxGeometry args={[12, 3.2, 0.2]} />
-        <meshStandardMaterial color="#d8e1ec" roughness={0.9} />
-      </mesh>
-      <mesh position={[-2.6, 0.8, -1.5]} castShadow>
-        <boxGeometry args={[3.2, 0.16, 1.2]} />
-        <meshStandardMaterial color="#8b98a8" metalness={0.25} roughness={0.45} />
-      </mesh>
-      <mesh position={[-2.6, 0.38, -1.5]}>
-        <boxGeometry args={[0.16, 0.8, 0.16]} />
-        <meshStandardMaterial color="#475569" metalness={0.45} />
-      </mesh>
-      <mesh position={[2.5, 0.8, -1.5]} castShadow>
-        <boxGeometry args={[3.2, 0.16, 1.2]} />
-        <meshStandardMaterial color="#8b98a8" metalness={0.25} roughness={0.45} />
-      </mesh>
-      <mesh position={[2.5, 0.38, -1.5]}>
-        <boxGeometry args={[0.16, 0.8, 0.16]} />
-        <meshStandardMaterial color="#475569" metalness={0.45} />
-      </mesh>
-      <Environment preset="warehouse" />
-      <OrbitControls makeDefault minDistance={5} maxDistance={18} maxPolarAngle={Math.PI / 2.05} />
-    </>
-  );
+const topics = [
+  { id: 'motion', title: 'Mexanik harakat', room: 'Fizika laboratoriyasi' },
+  { id: 'force', title: 'Kuch va Nyuton qonunlari', room: 'Fizika laboratoriyasi' },
+  { id: 'energy', title: 'Energiya va ish', room: 'Fizika laboratoriyasi' },
+  { id: 'electricity', title: 'Elektr toki', room: 'Fizika laboratoriyasi' },
+];
+
+function Teacher({ destination }: { destination: [number, number, number] }) {
+  const ref = useRef<THREE.Group>(null);
+  const target = useMemo(() => new THREE.Vector3(...destination), [destination]);
+  useFrame(({ clock }, delta) => {
+    if (!ref.current) return;
+    ref.current.position.lerp(target, 1 - Math.exp(-delta * 2.2));
+    ref.current.position.y = 0.03 + Math.sin(clock.elapsedTime * 3.2) * 0.025;
+    ref.current.rotation.y = THREE.MathUtils.lerp(ref.current.rotation.y, destination[0] < 0 ? Math.PI / 2 : 0, delta * 2);
+  });
+  return <group ref={ref} position={[0, 0, 10]}>
+    <mesh position={[0, 1.42, 0]} castShadow><sphereGeometry args={[0.22, 24, 24]} /><meshStandardMaterial color="#d6a77f" roughness={0.7}/></mesh>
+    <mesh position={[0, 1.68, 0]} castShadow><sphereGeometry args={[0.225, 24, 16]} /><meshStandardMaterial color="#26344b" roughness={0.85}/></mesh>
+    <mesh position={[0, 0.91, 0]} castShadow><capsuleGeometry args={[0.25, 0.58, 5, 12]} /><meshStandardMaterial color="#5141a5" roughness={0.65}/></mesh>
+    <mesh position={[-0.29, 0.96, 0]} rotation={[0,0,-0.18]} castShadow><capsuleGeometry args={[0.075,0.48,4,8]}/><meshStandardMaterial color="#d6a77f"/></mesh>
+    <mesh position={[0.29, 0.96, 0]} rotation={[0,0,0.18]} castShadow><capsuleGeometry args={[0.075,0.48,4,8]}/><meshStandardMaterial color="#d6a77f"/></mesh>
+    <mesh position={[-0.13,0.28,0]} castShadow><capsuleGeometry args={[0.09,0.42,4,8]}/><meshStandardMaterial color="#202a3b"/></mesh>
+    <mesh position={[0.13,0.28,0]} castShadow><capsuleGeometry args={[0.09,0.42,4,8]}/><meshStandardMaterial color="#202a3b"/></mesh>
+    <mesh position={[0,0.61,0.255]}><boxGeometry args={[0.13,0.23,0.025]}/><meshStandardMaterial color="#e5e7eb"/></mesh>
+  </group>;
+}
+
+function Door({ x, z, label, active = false }: { x:number; z:number; label:string; active?:boolean }) {
+  return <group position={[x,0,z]}>
+    <mesh position={[0,1.45,0]}><boxGeometry args={[1.8,2.9,0.18]}/><meshStandardMaterial color="#18263a"/></mesh>
+    <mesh position={[0,1.35,0.11]}><boxGeometry args={[1.48,2.55,0.08]}/><meshStandardMaterial color={active?'#284c61':'#26344a'} roughness={0.4}/></mesh>
+    <mesh position={[0.55,1.3,0.18]}><sphereGeometry args={[0.055,12,12]}/><meshStandardMaterial color="#e9bd69" metalness={0.7}/></mesh>
+    <mesh position={[0,3.15,0.03]}><boxGeometry args={[1.85,0.34,0.12]}/><meshStandardMaterial color={active?'#6655d9':'#34445c'}/></mesh>
+    <Text position={[0,3.16,0.11]} fontSize={0.12} color="#f4f2ff" anchorX="center" anchorY="middle">{label}</Text>
+  </group>;
+}
+
+function Bench({ position, color = '#8796a9' }: { position:[number,number,number]; color?:string }) {
+  return <group position={position}>
+    <mesh position={[0,0.82,0]} castShadow receiveShadow><boxGeometry args={[2.8,0.14,0.85]}/><meshStandardMaterial color={color} metalness={0.25} roughness={0.48}/></mesh>
+    {[-1.18,1.18].map(x=><mesh key={x} position={[x,0.39,0]}><boxGeometry args={[0.12,0.78,0.72]}/><meshStandardMaterial color="#34445a" metalness={0.35}/></mesh>)}
+  </group>;
+}
+
+function LabRoom() {
+  return <group position={[-4,0,-5]}>
+    <mesh position={[0,1.55,-3]}><boxGeometry args={[8,3.1,0.18]}/><meshStandardMaterial color="#dce5ef"/></mesh>
+    <mesh position={[-3.9,1.55,0]}><boxGeometry args={[0.18,3.1,6]}/><meshStandardMaterial color="#cbd7e5"/></mesh>
+    <mesh position={[3.9,1.55,0]}><boxGeometry args={[0.18,3.1,6]}/><meshStandardMaterial color="#cbd7e5"/></mesh>
+    <mesh position={[0,0.02,0]}><boxGeometry args={[7.8,0.08,6]}/><meshStandardMaterial color="#52647a"/></mesh>
+    <Bench position={[-1.8,0, -1.6]}/>
+    <Bench position={[1.8,0,-1.6]} color="#788ba0"/>
+    <mesh position={[0,1.85,-2.87]}><boxGeometry args={[2.1,1.05,0.06]}/><meshStandardMaterial color="#202e43" emissive="#172b4c" emissiveIntensity={0.35}/></mesh>
+    <Text position={[0,1.88,-2.82]} fontSize={0.22} color="#a9d6ff" anchorX="center">FIZIKA LABORATORIYASI</Text>
+    <mesh position={[-1.8,1.18,-1.6]}><cylinderGeometry args={[0.16,0.2,0.42,24]}/><meshStandardMaterial color="#7ed8db" transparent opacity={0.72} roughness={0.15}/></mesh>
+    <mesh position={[1.8,1.18,-1.6]}><cylinderGeometry args={[0.13,0.17,0.36,24]}/><meshStandardMaterial color="#b3a0ff" transparent opacity={0.72}/></mesh>
+    <mesh position={[0,1.18,-1.4]}><boxGeometry args={[0.65,0.42,0.45]}/><meshStandardMaterial color="#26344a" metalness={0.4}/></mesh>
+  </group>;
+}
+
+function CorridorScene({ selected }: { selected:boolean }) {
+  const destination:[number,number,number] = selected ? [-2.5,0,0.15] : [0,0,10];
+  return <>
+    <color attach="background" args={['#101827']}/>
+    <fog attach="fog" args={['#101827',18,42]}/>
+    <ambientLight intensity={0.7}/>
+    <directionalLight position={[2,9,5]} intensity={2.1} castShadow/>
+    <pointLight position={[0,3,3]} intensity={1.1} color="#c6bcff"/>
+    <mesh position={[0,-0.12,-2]} receiveShadow><boxGeometry args={[8,0.24,34]}/><meshStandardMaterial color="#34445a" roughness={0.7}/></mesh>
+    <mesh position={[0,3.25,-2]}><boxGeometry args={[8,0.2,34]}/><meshStandardMaterial color="#dce4ef" roughness={0.85}/></mesh>
+    {[-4,4].map(x=><mesh key={x} position={[x,1.6,-2]}><boxGeometry args={[0.18,3.2,34]}/><meshStandardMaterial color="#c9d5e3" roughness={0.9}/></mesh>)}
+    {[-13,-8,-3,2,7,12].map((z,i)=><group key={z}>
+      <Door x={-3.89} z={z} label={i===2?'FIZIKA LAB':'LAB '+String(i+1).padStart(2,'0')} active={i===2}/>
+      <Door x={3.89} z={z} label={'LAB '+String(i+7).padStart(2,'0')}/>
+      <mesh position={[0,3.12,z]}><boxGeometry args={[1.2,0.035,0.18]}/><meshStandardMaterial color="#f3d58b" emissive="#f3d58b" emissiveIntensity={0.8}/></mesh>
+    </group>)}
+    {[-12,-6,0,6,12].map(z=><group key={z}><mesh position={[-2.2,3.05,z]}><boxGeometry args={[1.2,0.045,1.1]}/><meshStandardMaterial color="#fff0c8" emissive="#ffe5ad" emissiveIntensity={0.7}/></mesh><mesh position={[2.2,3.05,z]}><boxGeometry args={[1.2,0.045,1.1]}/><meshStandardMaterial color="#fff0c8" emissive="#ffe5ad" emissiveIntensity={0.7}/></mesh></group>)}
+    <LabRoom/>
+    <Teacher destination={destination}/>
+    <Environment preset="warehouse"/>
+    <OrbitControls makeDefault target={[0,1.2,-2]} minDistance={5} maxDistance={25} maxPolarAngle={Math.PI/2.02}/>
+  </>;
 }
 
 export default function Home() {
-  return (
-    <main className="shell">
-      <header className="topbar"><div className="brand"><span className="brand-mark">V</span><span>VIRTUAL <b>LAB</b></span></div><span className="status"><i /> 3D MUHIT</span></header>
-      <section className="intro"><div className="eyebrow">INTERACTIVE SCIENCE • 01</div><h1>Ilmni <span>tajriba</span> orqali kashf et.</h1><p>Virtual laboratoriyaga xush kelibsiz. Jihozlarni o‘rganing, tajribalarni kuzating va ilmiy jarayonlarni 3D muhitda sinab ko‘ring.</p></section>
-      <section className="viewport"><div className="viewport-label">LABORATORIYA / KO‘RINISH 01</div><Canvas shadows camera={{ position: [9, 7, 11], fov: 48 }}><color attach="background" args={['#111827']} /><LabPreview /></Canvas><div className="hint">Sichqoncha yoki sensorli ekran bilan aylantiring</div></section>
-      <footer><span>VIRTUAL LAB · PREVIEW BUILD</span><span>O‘QITUVCHI NAZORATIDAGI TAJRIBALAR</span></footer>
-    </main>
-  );
+  const [query,setQuery] = useState('');
+  const [selected,setSelected] = useState(false);
+  const [activeTopic,setActiveTopic] = useState<typeof topics[number] | null>(null);
+  const filtered = topics.filter(t=>t.title.toLowerCase().includes(query.toLowerCase()));
+  function chooseTopic(topic:typeof topics[number]) { setActiveTopic(topic); setSelected(true); setQuery(topic.title); }
+  return <main className="shell">
+    <header className="topbar"><div className="brand"><span className="brand-mark">V</span><span>VIRTUAL <b>LAB</b></span></div><span className="status"><i/> 3D MUHIT FAOL</span></header>
+    <section className="intro"><div className="eyebrow">VIRTUAL SCIENCE CAMPUS</div><h1>Bilim sari <span>yo‘l</span>.</h1><p>Ustoz bilan laboratoriya koridoridan kerakli mavzuga yo‘l oling. Mavzuni qidiring — ustoz sizni tegishli xona eshigi oldida kutib oladi.</p></section>
+    <section className="search-panel">
+      <div className="search-copy"><span className="search-icon">⌕</span><div><b>Mavzuni qidirish</b><small>Hozircha fizika laboratoriyasi ochiq</small></div></div>
+      <input aria-label="Mavzu qidirish" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Masalan: Mexanik harakat..." />
+      {query && <button className="clear" onClick={()=>{setQuery('');setSelected(false);setActiveTopic(null)}}>Tozalash</button>}
+      {query && <div className="results">{filtered.length ? filtered.map(topic=><button key={topic.id} className="result" onClick={()=>chooseTopic(topic)}><span>{topic.title}</span><small>{topic.room} ↗</small></button>) : <div className="no-results">Bu mavzu hozircha topilmadi.</div>}</div>}
+    </section>
+    <section className="viewport"><div className="viewport-label">3D KORIDOR / UCHINCHI SHAXS KO‘RINISHI</div><Canvas shadows camera={{position:[9,7,13],fov:48}}><CorridorScene selected={selected}/></Canvas><div className="hint">Sahnani barmoq bilan aylantiring · yaqinlashtirish mumkin</div><div className="teacher-caption"><span className="avatar-dot">U</span><span><b>{selected ? 'Ustoz xonangiz oldida' : 'Ustoz sizni kutmoqda'}</b><small>{activeTopic ? activeTopic.title : 'Mavzuni qidiruvdan tanlang'}</small></span></div></section>
+    <footer><span>VIRTUAL LAB · PREVIEW BUILD</span><span>TAJRIBALAR O‘QITUVCHI NAZORATIDA</span></footer>
+  </main>;
 }
