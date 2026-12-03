@@ -1,10 +1,12 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows, Environment, Html, Line, PerformanceMonitor, Text } from '@react-three/drei';
 import * as THREE from 'three';
 import { PHYSICS_DT, GRAVITY, rk4InclineStep, rk4ProjectileStep, type MotionState, type ProjectileState } from '../lib/physics/mechanics';
+import { getPhysicsSnapshot, publishPhysicsSample, resetPhysicsSamples, subscribePhysics, type ExperimentId } from '../lib/physics/telemetry';
+import { inclineAcceleration } from '../lib/physics/mechanics';
 
 const topics = [
   { id: 'motion', title: 'Mexanik harakat', room: 'Mexanika laboratoriyasi' },
@@ -234,6 +236,7 @@ function InclineExperiment() {
   const cartRef = useRef<THREE.Group>(null);
   const stateRef = useRef<MotionState>({ position: 0, velocity: 0 });
   const accumulator = useRef(0);
+  const telemetryClock = useRef(0);
   const angleRadians = THREE.MathUtils.degToRad(angle);
   const theoreticalAcceleration = Math.max(0, GRAVITY * (Math.sin(angleRadians) - friction * Math.cos(angleRadians)));
   useFrame((_, delta) => {
@@ -259,6 +262,12 @@ function InclineExperiment() {
       cartRef.current.position.x = -0.48 + stateRef.current.position;
       cartRef.current.position.y = 0.16;
     }
+    telemetryClock.current += Math.min(delta, 0.05);
+    if (telemetryClock.current >= 0.1) {
+      telemetryClock.current = 0;
+      const measuredA = inclineAcceleration(stateRef.current.velocity, { angleRadians, frictionCoefficient:friction, massKg:0.45, quadraticDrag:0.012 });
+      publishPhysicsSample('incline', { time:elapsed + steps*PHYSICS_DT, s:stateRef.current.position, v:stateRef.current.velocity, a:measuredA, theoreticalA:theoreticalAcceleration });
+    }
     setElapsed(value => value + steps * PHYSICS_DT);
   });
   const reset = () => {
@@ -266,6 +275,8 @@ function InclineExperiment() {
     accumulator.current = 0;
     if (cartRef.current) cartRef.current.position.set(-0.48, 0.16, 0);
     setElapsed(0);
+    telemetryClock.current = 0;
+    resetPhysicsSamples('incline');
     setRunning(false);
   };
   useEffect(() => { reset(); }, [angle, friction]);
@@ -321,6 +332,7 @@ function AirTrackExperiment() {
   const state=useRef<MotionState>({position:0,velocity:0});
   const secondState=useRef<MotionState>({position:0,velocity:0});
   const accumulator=useRef(0);
+  const telemetryClock=useRef(0);
   const [collisions,setCollisions]=useState(0);
   const collided=useRef(false);
   useFrame((_,delta)=>{
@@ -346,9 +358,11 @@ function AirTrackExperiment() {
       accumulator.current-=PHYSICS_DT;steps++;
     }
     if(cart.current)cart.current.position.x=-0.68+state.current.position;
+    telemetryClock.current+=Math.min(delta,0.05);
+    if(telemetryClock.current>=0.1){telemetryClock.current=0;publishPhysicsSample('air-track',{time:elapsed+steps*PHYSICS_DT,s:state.current.position,v:state.current.velocity,a:-0.002*GRAVITY,theoreticalA:0});}
     if(steps>0)setElapsed(value=>value+steps*PHYSICS_DT);
   });
-  const reset=()=>{state.current={position:0,velocity:0};secondState.current={position:0,velocity:0};accumulator.current=0;collided.current=false;if(cart.current)cart.current.position.x=-0.68;if(secondCart.current)secondCart.current.position.x=0.15;setElapsed(0);setCollisions(0);setRunning(false);};
+  const reset=()=>{state.current={position:0,velocity:0};secondState.current={position:0,velocity:0};accumulator.current=0;telemetryClock.current=0;resetPhysicsSamples('air-track');collided.current=false;if(cart.current)cart.current.position.x=-0.68;if(secondCart.current)secondCart.current.position.x=0.15;setElapsed(0);setCollisions(0);setRunning(false);};
   const start=()=>{if(state.current.velocity===0&&state.current.position===0)state.current.velocity=initialSpeed;setRunning(value=>!value);};
   return <group position={[0,0.96,-1.15]}>
     <mesh position={[0,0.045,0]} castShadow><boxGeometry args={[1.75,0.09,0.24]}/><meshStandardMaterial color="#53677b" metalness={0.72} roughness={0.28}/></mesh>
@@ -390,6 +404,10 @@ function ProjectileExperiment() {
   const ball=useRef<THREE.Group>(null);
   const state=useRef<ProjectileState>({x:0,y:0,vx:0,vy:0});
   const accumulator=useRef(0);
+  const telemetryClock=useRef(0);
+  const trail=useRef<THREE.Vector3[]>([]);
+  const [trailPoints,setTrailPoints]=useState<THREE.Vector3[]>([]);
+  const [vectorState,setVectorState]=useState<ProjectileState>({x:0,y:0,vx:0,vy:0});
   const a=THREE.MathUtils.degToRad(angle);
   const trajectory=useMemo(()=>{
     const points:THREE.Vector3[]=[];
@@ -410,15 +428,30 @@ function ProjectileExperiment() {
       if(state.current.y<0){state.current={...state.current,y:0};setRunning(false);break;}
     }
     if(ball.current)ball.current.position.set(state.current.x,state.current.y+0.2,0.16);
+    telemetryClock.current+=Math.min(delta,0.05);
+    if(telemetryClock.current>=0.1){
+      telemetryClock.current=0;
+      const current=state.current;
+      const magnitude=Math.hypot(current.vx,current.vy);
+      const ax=-0.002*current.vx*magnitude;
+      const ay=-GRAVITY-0.002*current.vy*magnitude;
+      publishPhysicsSample('projectile',{time:trail.current.length*0.1,s:current.x,v:current.vx,a:ax,theoreticalA:0,x:current.x,y:current.y,vx:current.vx,vy:current.vy,ax,ay});
+      trail.current=[...trail.current,new THREE.Vector3(current.x,current.y+0.2,0.16)].slice(-90);
+      setTrailPoints(trail.current);
+      setVectorState(current);
+    }
   });
-  const launch=()=>{state.current={x:0,y:0,vx:speed*Math.cos(a),vy:speed*Math.sin(a)};accumulator.current=0;if(ball.current)ball.current.position.set(0,0.2,0.16);setRunning(true);};
+  const launch=()=>{state.current={x:0,y:0,vx:speed*Math.cos(a),vy:speed*Math.sin(a)};accumulator.current=0;telemetryClock.current=0;trail.current=[];setTrailPoints([]);resetPhysicsSamples('projectile');setVectorState(state.current);if(ball.current)ball.current.position.set(0,0.2,0.16);setRunning(true);};
   const range=speed*speed*Math.sin(2*a)/GRAVITY;
   const maxHeight=speed*speed*Math.sin(a)**2/(2*GRAVITY);
   return <group position={[-2.35,0.955,1.15]}>
     <mesh position={[0,0.15,0]} rotation={[0,0,-a]}><cylinderGeometry args={[0.075,0.075,0.55,20]}/><meshStandardMaterial color="#5e7183" metalness={0.78}/></mesh>
     <mesh position={[0.045,0.31,0]} rotation={[0,0,-a]}><cylinderGeometry args={[0.092,0.092,0.08,20]}/><meshStandardMaterial color="#c58c45" metalness={0.7}/></mesh>
     <mesh position={[0,0.04,0]}><boxGeometry args={[0.42,0.07,0.28]}/><meshStandardMaterial color="#384b60" metalness={0.7}/></mesh>
-    {trajectory.length>1&&<Line points={trajectory} color="#55d4e8" lineWidth={2} transparent opacity={0.75}/>}
+    {trajectory.length>1&&<Line points={trajectory} color="#55d4e8" lineWidth={1.5} transparent opacity={0.28}/>}
+    {trailPoints.length>1&&<Line points={trailPoints} color="#55d4e8" lineWidth={2.5} transparent opacity={0.95}/>}
+    <Line points={[new THREE.Vector3(state.current.x,state.current.y+0.2,0.16),new THREE.Vector3(state.current.x+vectorState.vx*0.12,state.current.y+0.2+vectorState.vy*0.12,0.16)]} color="#66e0bd" lineWidth={2.5}/>
+    <Line points={[new THREE.Vector3(state.current.x,state.current.y+0.2,0.16),new THREE.Vector3(state.current.x,state.current.y+0.2-0.28,0.16)]} color="#f0b45b" lineWidth={2.5}/>
     <group ref={ball} position={[0,0.2,0.16]}><mesh castShadow><sphereGeometry args={[0.055,18,16]}/><meshStandardMaterial color="#f0ad4c" metalness={0.5} roughness={0.28}/></mesh></group>
     <Html position={[0.2,0.86,0.38]} center distanceFactor={7}>
       <div style={{width:260,padding:10,borderRadius:11,background:'rgba(12,25,39,.96)',border:'1px solid #4c8094',color:'#edf6fa',fontFamily:'Inter,Arial,sans-serif'}}>
@@ -477,6 +510,7 @@ function FreeFallExperiment() {
   const ball=useRef<THREE.Group>(null);
   const state=useRef<ProjectileState>({x:0,y:0,vx:0,vy:0});
   const accumulator=useRef(0);
+  const telemetryClock=useRef(0);
   useFrame((_,delta)=>{
     if(!running)return;
     accumulator.current+=Math.min(delta,0.05);
@@ -487,9 +521,11 @@ function FreeFallExperiment() {
       if(state.current.y>=height){state.current={...state.current,y:height};setRunning(false);break;}
     }
     if(ball.current)ball.current.position.y=-state.current.y;
+    telemetryClock.current+=Math.min(delta,0.05);
+    if(telemetryClock.current>=0.1){telemetryClock.current=0;publishPhysicsSample('free-fall',{time:elapsed+steps*PHYSICS_DT,s:-state.current.y,v:-state.current.vy,a:GRAVITY,theoreticalA:GRAVITY});}
     if(steps>0)setElapsed(value=>value+steps*PHYSICS_DT);
   });
-  const reset=()=>{state.current={x:0,y:0,vx:0,vy:0};accumulator.current=0;if(ball.current)ball.current.position.y=0;setElapsed(0);setRunning(false);};
+  const reset=()=>{state.current={x:0,y:0,vx:0,vy:0};accumulator.current=0;telemetryClock.current=0;resetPhysicsSamples('free-fall');if(ball.current)ball.current.position.y=0;setElapsed(0);setRunning(false);};
   const theoreticalTime=Math.sqrt(2*height/GRAVITY);
   return <group position={[0.48,1.76,0.485]}>
     <group ref={ball}>
