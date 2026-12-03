@@ -322,6 +322,7 @@ function InclineExperiment({ canControl }: { canControl:boolean }) {
         <div style={{fontSize:8,color:'#7f9baa',marginTop:7}}>g = 9.81 m/s² · dt = 1/240 s · RK4</div>
       </div>
       </fieldset>
+    </Html>
   </group>;
 }
 
