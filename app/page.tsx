@@ -71,7 +71,7 @@ function Teacher({ destination, teacherRef, movement, yaw }: { destination: [num
       const distance = Math.hypot(dx, dz);
       if (distance > 0.14) {
         walking = true;
-        const step = Math.min(distance, speed * Math.min(delta, 0.05));
+        const step = Math.min(distance, speed * delta);
         const nextX = position.x + (dx / distance) * step;
         const nextZ = position.z + (dz / distance) * step;
         if (isWalkablePosition(nextX, position.z)) position.x = nextX;
@@ -228,11 +228,11 @@ function StationBench({ position, tone = '#f1f3f4' }: { position:[number,number,
     {[-0.745,0.745].map(z=><mesh key={z} position={[0,0.825,z]}><boxGeometry args={[1.68,0.018,0.018]}/><meshStandardMaterial color='#37c4f7' emissive='#159ce8' emissiveIntensity={1.1}/></mesh>)}
   </group>;
 }
-function InclineExperiment({ canControl }: { canControl:boolean }) {
+function InclineExperiment({ canControl, active }: { canControl:boolean; active:boolean }) {
   const [angle, setAngle] = useState(20);
   const [friction, setFriction] = useState(0.04);
   const [running, setRunning] = useState(false);
-  useEffect(()=>{if(!canControl)setRunning(false);},[canControl]);
+  useEffect(()=>{if(!canControl || !active)setRunning(false);},[canControl,active]);
   const [elapsed, setElapsed] = useState(0);
   const cartRef = useRef<THREE.Group>(null);
   const stateRef = useRef<MotionState>({ position: 0, velocity: 0 });
@@ -301,9 +301,9 @@ function InclineExperiment({ canControl }: { canControl:boolean }) {
     </group>
     <mesh position={[0.38,0.09,0]}><boxGeometry args={[0.08,0.18,0.08]}/><meshStandardMaterial color="#596b7b" metalness={0.7}/></mesh>
     <mesh position={[0.38,0.2,0]}><cylinderGeometry args={[0.13,0.13,0.025,20]}/><meshStandardMaterial color="#d1d9df" metalness={0.8}/></mesh>
-    <Html position={[0.42,0.58,0.38]} center distanceFactor={7}>
+    {active && <Html position={[3.58,1.16,-1.65]} center distanceFactor={1.5} transform occlude>
       <fieldset disabled={!canControl} style={{border:0,padding:0,margin:0,minWidth:0}}>
-      <div style={{width:270,padding:11,borderRadius:12,background:'rgba(12,25,39,.96)',border:'1px solid #4c8094',color:'#edf6fa',fontFamily:'Inter,Arial,sans-serif',boxShadow:'0 10px 28px #0008'}}>
+      <div className="monitor-controls" style={{width:205,padding:11,borderRadius:12,background:'rgba(12,25,39,.96)',border:'1px solid #4c8094',color:'#edf6fa',fontFamily:'Inter,Arial,sans-serif',boxShadow:'0 10px 28px #0008'}}>
         <div style={{fontSize:11,fontWeight:800,letterSpacing:1,marginBottom:8}}>Qiya tekislik · RK4</div>
         <label style={{display:'flex',justifyContent:'space-between',fontSize:10,marginBottom:4}}>Burchak <b>{angle}°</b></label>
         <input aria-label="Qiya tekislik burchagi" type="range" min="5" max="40" step="1" value={angle} onChange={e=>setAngle(Number(e.target.value))} style={{width:'100%',accentColor:'#55c8df'}}/>
@@ -322,13 +322,13 @@ function InclineExperiment({ canControl }: { canControl:boolean }) {
         <div style={{fontSize:8,color:'#7f9baa',marginTop:7}}>g = 9.81 m/s² · dt = 1/240 s · RK4</div>
       </div>
       </fieldset>
-    </Html>
+    </Html>}
   </group>;
 }
 
-function AirTrackExperiment({ canControl }: { canControl:boolean }) {
+function AirTrackExperiment({ canControl, active }: { canControl:boolean; active:boolean }) {
   const [running,setRunning] = useState(false);
-  useEffect(()=>{if(!canControl)setRunning(false);},[canControl]);
+  useEffect(()=>{if(!canControl || !active)setRunning(false);},[canControl,active]);
   const [initialSpeed,setInitialSpeed] = useState(0.8);
   const [elapsed,setElapsed] = useState(0);
   const cart=useRef<THREE.Group>(null);
@@ -384,9 +384,9 @@ function AirTrackExperiment({ canControl }: { canControl:boolean }) {
       <mesh position={[0,0.49,0]}><boxGeometry args={[0.12,0.035,0.18]}/><meshStandardMaterial color="#e0a84f"/></mesh>
       <mesh position={[0,0.25,0.095]}><sphereGeometry args={[0.035,12,12]}/><meshStandardMaterial color="#73d7ed" emissive="#36b7d5" emissiveIntensity={0.5}/></mesh>
     </group>)}
-    <Html position={[0.42,0.6,0.34]} center distanceFactor={7}>
+    {active && <Html position={[1.58,1.16,-1.65]} center distanceFactor={1.5} transform occlude>
       <fieldset disabled={!canControl} style={{border:0,padding:0,margin:0,minWidth:0}}>
-      <div style={{width:260,padding:10,borderRadius:11,background:'rgba(12,25,39,.96)',border:'1px solid #4c8094',color:'#edf6fa',fontFamily:'Inter,Arial,sans-serif'}}>
+      <div className="monitor-controls" style={{width:205,padding:10,borderRadius:11,background:'rgba(12,25,39,.96)',border:'1px solid #4c8094',color:'#edf6fa',fontFamily:'Inter,Arial,sans-serif'}}>
         <b style={{fontSize:11}}>Havo yostiqli rels · dinamika</b>
         <label style={{display:'flex',justifyContent:'space-between',fontSize:10,marginTop:7}}>Boshlang‘ich tezlik <b>{initialSpeed.toFixed(1)} m/s</b></label>
         <input type="range" min="0.3" max="1.8" step="0.1" value={initialSpeed} onChange={e=>setInitialSpeed(Number(e.target.value))} style={{width:'100%',accentColor:'#55c8df'}}/>
@@ -399,15 +399,15 @@ function AirTrackExperiment({ canControl }: { canControl:boolean }) {
         <div style={{fontSize:8,color:'#7f9baa',marginTop:6}}>μ = 0.002 · dt = 1/240 s · RK4</div>
       </div>
       </fieldset>
-    </Html>
+    </Html>}
   </group>;
 }
 
-function ProjectileExperiment({ canControl }: { canControl:boolean }) {
+function ProjectileExperiment({ canControl, active }: { canControl:boolean; active:boolean }) {
   const [angle,setAngle]=useState(45);
   const [speed,setSpeed]=useState(5);
   const [running,setRunning]=useState(false);
-  useEffect(()=>{if(!canControl)setRunning(false);},[canControl]);
+  useEffect(()=>{if(!canControl || !active)setRunning(false);},[canControl,active]);
   const ball=useRef<THREE.Group>(null);
   const state=useRef<ProjectileState>({x:0,y:0,vx:0,vy:0});
   const accumulator=useRef(0);
@@ -450,7 +450,9 @@ function ProjectileExperiment({ canControl }: { canControl:boolean }) {
       setVectorState(current);
     }
   });
+  const reset=()=>{state.current={x:0,y:0,vx:0,vy:0};accumulator.current=0;telemetryClock.current=0;projectileElapsed.current=0;trail.current=[];setTrailPoints([]);resetPhysicsSamples('projectile');setVectorState(state.current);if(ball.current)ball.current.position.set(0,0.2,0.16);setRunning(false);};
   const launch=()=>{state.current={x:0,y:0,vx:speed*Math.cos(a),vy:speed*Math.sin(a)};accumulator.current=0;telemetryClock.current=0;projectileElapsed.current=0;trail.current=[];setTrailPoints([]);resetPhysicsSamples('projectile');setVectorState(state.current);if(ball.current)ball.current.position.set(0,0.2,0.16);setRunning(true);};
+  const toggleRun=()=>{if(running){setRunning(false);return;}if(projectileElapsed.current===0&&state.current.vx===0&&state.current.vy===0)launch();else setRunning(true);};
   const range=speed*speed*Math.sin(2*a)/GRAVITY;
   const maxHeight=speed*speed*Math.sin(a)**2/(2*GRAVITY);
   return <group position={[-2.35,0.955,1.15]}>
@@ -462,33 +464,34 @@ function ProjectileExperiment({ canControl }: { canControl:boolean }) {
     <Line points={[new THREE.Vector3(state.current.x,state.current.y+0.2,0.16),new THREE.Vector3(state.current.x+vectorState.vx*0.12,state.current.y+0.2+vectorState.vy*0.12,0.16)]} color="#66e0bd" lineWidth={2.5}/>
     <Line points={[new THREE.Vector3(state.current.x,state.current.y+0.2,0.16),new THREE.Vector3(state.current.x,state.current.y+0.2-0.28,0.16)]} color="#f0b45b" lineWidth={2.5}/>
     <group ref={ball} position={[0,0.2,0.16]}><mesh castShadow><sphereGeometry args={[0.055,18,16]}/><meshStandardMaterial color="#f0ad4c" metalness={0.5} roughness={0.28}/></mesh></group>
-    <Html position={[0.2,0.86,0.38]} center distanceFactor={7}>
+    {active && <Html position={[3.93,1.165,-3.95]} center distanceFactor={1.5} transform occlude>
       <fieldset disabled={!canControl} style={{border:0,padding:0,margin:0,minWidth:0}}>
-      <div style={{width:260,padding:10,borderRadius:11,background:'rgba(12,25,39,.96)',border:'1px solid #4c8094',color:'#edf6fa',fontFamily:'Inter,Arial,sans-serif'}}>
+      <div className="monitor-controls" style={{width:205,padding:10,borderRadius:11,background:'rgba(12,25,39,.96)',border:'1px solid #4c8094',color:'#edf6fa',fontFamily:'Inter,Arial,sans-serif'}}>
         <b style={{fontSize:11}}>Gorizontalga burchak ostida otish</b>
         <label style={{display:'flex',justifyContent:'space-between',fontSize:10,marginTop:7}}>Burchak <b>{angle}°</b></label>
         <input type="range" min="15" max="75" step="1" value={angle} onChange={e=>setAngle(Number(e.target.value))} style={{width:'100%',accentColor:'#55c8df'}}/>
         <label style={{display:'flex',justifyContent:'space-between',fontSize:10,marginTop:6}}>Tezlik <b>{speed.toFixed(1)} m/s</b></label>
         <input type="range" min="2" max="9" step="0.5" value={speed} onChange={e=>setSpeed(Number(e.target.value))} style={{width:'100%',accentColor:'#55c8df'}}/>
-        <button onClick={launch} style={{width:'100%',padding:7,marginTop:8,border:0,borderRadius:7,background:'#1e8293',color:'white',fontWeight:700}}>To‘pni otish</button>
+        <div style={{display:'flex',gap:6,marginTop:8}}><button onClick={toggleRun} style={{flex:1,padding:7,border:0,borderRadius:7,background:'#1e8293',color:'white',fontWeight:700}}>{running?'Pauza':'Boshlash'}</button><button onClick={reset} style={{padding:7,border:'1px solid #567181',borderRadius:7,background:'#203548',color:'white'}}>Qayta</button></div>
         <div style={{display:'flex',justifyContent:'space-between',fontSize:10,marginTop:8}}><span>Masofa</span><b>{range.toFixed(2)} m</b></div>
         <div style={{display:'flex',justifyContent:'space-between',fontSize:10,marginTop:4}}><span>Maks. balandlik</span><b>{maxHeight.toFixed(2)} m</b></div>
         <div style={{fontSize:8,color:'#7f9baa',marginTop:6}}>g = 9.81 m/s² · kᵥ = 0.002 · RK4</div>
       </div>
       </fieldset>
-    </Html>
+    </Html>}
   </group>;
 }
 
-function RotationExperiment({ canControl }: { canControl:boolean }) {
+function RotationExperiment({ canControl, active }: { canControl:boolean; active:boolean }) {
   const [running,setRunning]=useState(false);
-  useEffect(()=>{if(!canControl)setRunning(false);},[canControl]);
+  useEffect(()=>{if(!canControl || !active)setRunning(false);},[canControl,active]);
   const [omega,setOmega]=useState(1.5);
   const disc=useRef<THREE.Group>(null);
   const [turns,setTurns]=useState(0);
   const accumulated=useRef(0);
   const elapsed=useRef(0);
   const telemetryClock=useRef(0);
+  const reset=()=>{if(disc.current)disc.current.rotation.y=0;accumulated.current=0;elapsed.current=0;telemetryClock.current=0;setTurns(0);resetPhysicsSamples('rotation');setRunning(false);};
   useFrame((_,delta)=>{
     if(!running||!disc.current)return;
     const step=Math.min(delta,0.05);
@@ -507,24 +510,24 @@ function RotationExperiment({ canControl }: { canControl:boolean }) {
       {Array.from({length:24},(_,i)=><mesh key={i} position={[Math.cos(i*Math.PI/12)*0.34,0.147,Math.sin(i*Math.PI/12)*0.34]}><boxGeometry args={[0.012,0.012,0.045]}/><meshStandardMaterial color="#334454"/></mesh>)}
       <mesh position={[0.19,0.19,0]}><sphereGeometry args={[0.055,16,16]}/><meshStandardMaterial color="#bd664e" roughness={0.4}/></mesh>
     </group>
-    <Html position={[0.55,0.55,0.35]} center distanceFactor={7}>
+    {active && <Html position={[-0.42,1.195,-3.65]} center distanceFactor={1.5} transform occlude>
       <fieldset disabled={!canControl} style={{border:0,padding:0,margin:0,minWidth:0}}>
-      <div style={{width:225,padding:10,borderRadius:11,background:'rgba(12,25,39,.96)',border:'1px solid #4c8094',color:'#edf6fa',fontFamily:'Inter,Arial,sans-serif'}}>
+      <div className="monitor-controls" style={{width:205,padding:10,borderRadius:11,background:'rgba(12,25,39,.96)',border:'1px solid #4c8094',color:'#edf6fa',fontFamily:'Inter,Arial,sans-serif'}}>
         <b style={{fontSize:11}}>Aylanma harakat</b>
         <label style={{display:'flex',justifyContent:'space-between',fontSize:10,marginTop:7}}>ω <b>{omega.toFixed(1)} rad/s</b></label>
         <input type="range" min="0.2" max="8" step="0.1" value={omega} onChange={e=>setOmega(Number(e.target.value))} style={{width:'100%',accentColor:'#55c8df'}}/>
-        <button onClick={()=>setRunning(v=>!v)} style={{width:'100%',padding:7,marginTop:8,border:0,borderRadius:7,background:'#1e8293',color:'white',fontWeight:700}}>{running?'Pauza':'Aylantirish'}</button>
+        <div style={{display:'flex',gap:6,marginTop:8}}><button onClick={()=>setRunning(v=>!v)} style={{flex:1,padding:7,border:0,borderRadius:7,background:'#1e8293',color:'white',fontWeight:700}}>{running?'Pauza':'Boshlash'}</button><button onClick={reset} style={{padding:7,border:'1px solid #567181',borderRadius:7,background:'#203548',color:'white'}}>Qayta</button></div>
         <div style={{display:'flex',justifyContent:'space-between',fontSize:10,marginTop:8}}><span>To‘liq aylanish</span><b>{turns}</b></div>
         <div style={{fontSize:8,color:'#7f9baa',marginTop:6}}>α = 0 · φ = ωt</div>
       </div>
       </fieldset>
-    </Html>
+    </Html>}
   </group>;
 }
 
-function FreeFallExperiment({ canControl }: { canControl:boolean }) {
+function FreeFallExperiment({ canControl, active }: { canControl:boolean; active:boolean }) {
   const [running,setRunning]=useState(false);
-  useEffect(()=>{if(!canControl)setRunning(false);},[canControl]);
+  useEffect(()=>{if(!canControl || !active)setRunning(false);},[canControl,active]);
   const [height,setHeight]=useState(0.72);
   const [elapsed,setElapsed]=useState(0);
   const ball=useRef<THREE.Group>(null);
@@ -551,14 +554,14 @@ function FreeFallExperiment({ canControl }: { canControl:boolean }) {
     <group ref={ball}>
       <mesh castShadow><sphereGeometry args={[0.055,18,16]}/><meshStandardMaterial color="#c9d5dc" metalness={0.8} roughness={0.22}/></mesh>
     </group>
-    <Html position={[0.55,0.24,0.18]} center distanceFactor={7}>
+    {active && <Html position={[3.10,0.36,-4.435]} center distanceFactor={1.5} transform occlude>
       <fieldset disabled={!canControl} style={{border:0,padding:0,margin:0,minWidth:0}}>
-      <div style={{width:220,padding:10,borderRadius:11,background:'rgba(12,25,39,.96)',border:'1px solid #4c8094',color:'#edf6fa',fontFamily:'Inter,Arial,sans-serif'}}>
+      <div className="monitor-controls" style={{width:205,padding:10,borderRadius:11,background:'rgba(12,25,39,.96)',border:'1px solid #4c8094',color:'#edf6fa',fontFamily:'Inter,Arial,sans-serif'}}>
         <b style={{fontSize:11}}>Elektromagnitli erkin tushish</b>
         <label style={{display:'flex',justifyContent:'space-between',fontSize:10,marginTop:7}}>Balandlik <b>{height.toFixed(2)} m</b></label>
         <input type="range" min="0.25" max="0.8" step="0.05" value={height} onChange={e=>{setHeight(Number(e.target.value));reset();}} style={{width:'100%',accentColor:'#55c8df'}}/>
         <div style={{display:'flex',gap:6,marginTop:8}}>
-          <button onClick={()=>{reset();setRunning(true);}} style={{flex:1,padding:7,border:0,borderRadius:7,background:'#1e8293',color:'white',fontWeight:700}}>Tushirish</button>
+          <button onClick={()=>setRunning(v=>!v)} style={{flex:1,padding:7,border:0,borderRadius:7,background:'#1e8293',color:'white',fontWeight:700}}>{running?'Pauza':'Boshlash'}</button>
           <button onClick={reset} style={{padding:7,border:'1px solid #567181',borderRadius:7,background:'#203548',color:'white'}}>Qayta</button>
         </div>
         <div style={{display:'flex',justifyContent:'space-between',fontSize:10,marginTop:8}}><span>t o‘lchangan</span><b>{elapsed.toFixed(3)} s</b></div>
@@ -566,35 +569,20 @@ function FreeFallExperiment({ canControl }: { canControl:boolean }) {
         <div style={{fontSize:8,color:'#7f9baa',marginTop:6}}>g = 9.81 m/s² · dt = 1/240 s</div>
       </div>
       </fieldset>
-    </Html>
+    </Html>}
   </group>;
 }
 
-function MechanicalTableKit({ canControl }: { canControl:boolean }) {
-  const [selectedStation,setSelectedStation] = useState<string|null>(null);
+function MechanicalTableKit({ canControl, activeExperiment }: { canControl:boolean; activeExperiment:ExperimentId }) {
   const steel = <meshStandardMaterial color="#8796a5" metalness={0.78} roughness={0.28}/>;
   return <group>
     <StationBench position={[-2,0,-1.15]}/>
     <StationBench position={[0,0,-1.15]} tone='#e7ebee'/>
     <StationBench position={[-2,0,1.15]}/>
     <StationBench position={[1.8,0,1.15]} tone='#e7ebee'/>
-    {[
-      {title:'QIYA TEKISLIK · burchak va tezlanish',x:-2,z:-1.15},
-      {title:'HAVO YOSTIQLI RELS · aravalar va fotodatchiklar',x:0,z:-1.15},
-      {title:'OTISH VA ERKIN TUSHISH · o‘lchov to‘ri',x:-2,z:1.15},
-      {title:'AYLANMA HARAKAT · disk va dumalash',x:1.8,z:1.15}
-    ].map(item=><group key={item.title}>
-      <mesh position={[item.x,1.43,item.z]} onClick={event=>{event.stopPropagation();setSelectedStation(item.title);}}>
-        <boxGeometry args={[1.82,0.38,1.3]}/>
-        <meshBasicMaterial transparent opacity={0} depthWrite={false}/>
-      </mesh>
-      {selectedStation===item.title && <Html position={[item.x,1.78,item.z]} center distanceFactor={8} style={{pointerEvents:'none'}}>
-        <div style={{padding:'8px 12px',border:'1px solid #65c9f4',borderRadius:10,background:'rgba(10,24,38,.94)',color:'#f3f8fc',fontSize:13,fontWeight:700,whiteSpace:'nowrap',boxShadow:'0 8px 24px #0007'}}>{item.title}</div>
-      </Html>}
-    </group>)}
-    <InclineExperiment canControl={canControl}/>
-    <AirTrackExperiment canControl={canControl}/>
-    <RotationExperiment canControl={canControl}/>
+    <InclineExperiment canControl={canControl} active={activeExperiment==='incline'}/>
+    <AirTrackExperiment canControl={canControl} active={activeExperiment==='air-track'}/>
+    <RotationExperiment canControl={canControl} active={activeExperiment==='rotation'}/>
     {/* Sample bodies: solid sphere, cylinder and ring on a felt tray. */}
     <group position={[2,0.955,1.65]}>
       <mesh position={[-0.34,0.09,0]} castShadow><sphereGeometry args={[0.09,24,20]}/><meshStandardMaterial color="#c77d42" metalness={0.42} roughness={0.3}/></mesh>
@@ -602,7 +590,7 @@ function MechanicalTableKit({ canControl }: { canControl:boolean }) {
       <mesh position={[0.34,0.09,0]} castShadow><torusGeometry args={[0.095,0.018,12,32]}/><meshStandardMaterial color="#d5b36c" metalness={0.78}/></mesh>
       <mesh position={[0,0.018,0]}><boxGeometry args={[0.92,0.025,0.32]}/><meshStandardMaterial color="#45645f" roughness={0.9}/></mesh>
     </group>
-    <ProjectileExperiment canControl={canControl}/>
+    <ProjectileExperiment canControl={canControl} active={activeExperiment==='projectile'}/>
     {/* Vertical measuring grid and electromagnetic ball-release unit. */}
     <group position={[-2,0,1.15]}>
       {[-0.38,0.38].map(dx=><group key={dx}>
@@ -615,7 +603,7 @@ function MechanicalTableKit({ canControl }: { canControl:boolean }) {
       <mesh position={[0.48,1.43,0.38]}><boxGeometry args={[0.07,0.95,0.07]}/>{steel}</mesh>
       <mesh position={[0.48,1.94,0.38]}><boxGeometry args={[0.32,0.12,0.18]}/><meshStandardMaterial color="#334b61" metalness={0.72}/></mesh>
       <mesh position={[0.48,1.86,0.485]}><cylinderGeometry args={[0.075,0.075,0.05,20]}/><meshStandardMaterial color="#d79c45" metalness={0.72}/></mesh>
-      <FreeFallExperiment canControl={canControl}/>
+      <FreeFallExperiment canControl={canControl} active={activeExperiment==='free-fall'}/>
       <mesh position={[0.48,0.99,0.38]}><boxGeometry args={[0.34,0.05,0.22]}/><meshStandardMaterial color="#43586a" metalness={0.65}/></mesh>
     </group>
     <group position={[-2.25,0.9475,-0.7]}>
@@ -637,65 +625,59 @@ function MechanicalTableKit({ canControl }: { canControl:boolean }) {
   </group>;
 }
 
-function PhysicsDisplay() {
-  const [experiment,setExperiment]=useState<ExperimentId>('incline');
-  const [mode,setMode]=useState<'s'|'v'|'a'>('s');
+function PhysicsDisplay({ experiment }: { experiment:ExperimentId }) {
   const snapshot=useSyncExternalStore(subscribePhysics,()=>getPhysicsSnapshot(experiment),()=>getPhysicsSnapshot(experiment));
   const latest=snapshot.latest;
   const samples=snapshot.samples;
-  const values=samples.map(sample=>mode==='s'?sample.s:mode==='v'?sample.v:sample.a);
-  const current=mode==='s'?latest.s:mode==='v'?latest.v:latest.a;
-  const minimum=values.length?Math.min(...values):0;
-  const maximum=values.length?Math.max(...values):1;
-  const span=Math.max(maximum-minimum,Math.abs(maximum)*0.12,0.05);
-  const graphPoints=values.map((value,index)=>{
-    const x=12+(values.length<=1?0:index/(values.length-1)*224);
-    const y=88-((value-minimum)/span)*68;
-    return x.toFixed(1)+','+y.toFixed(1);
-  });
-  const graphPath=graphPoints.map((point,index)=>(index===0?'M ':'L ')+point).join(' ');
-  const units=mode==='s'?(experiment==='rotation'?'rad':'m'):mode==='v'?(experiment==='rotation'?'rad/s':'m/s'):(experiment==='rotation'?'rad/s²':'m/s²');
-  const names:Record<ExperimentId,string>={'incline':'Qiya tekislik','air-track':'Havo relsi','projectile':'Otish','free-fall':'Erkin tushish','rotation':'Aylanish'};
-  const modes=[{id:'s' as const,label:'s(t)'},{id:'v' as const,label:'v(t)'},{id:'a' as const,label:'a(t)'}];
-  const error=latest.theoreticalA!==undefined&&Math.abs(latest.theoreticalA)>0.001?Math.abs(latest.a-latest.theoreticalA)/Math.abs(latest.theoreticalA)*100:0;
+  const graphSeries=[
+    {key:'s' as const,label:'s(t)',unit:experiment==='rotation'?'rad':'m',value:latest.s},
+    {key:'v' as const,label:'v(t)',unit:experiment==='rotation'?'rad/s':'m/s',value:latest.v},
+    {key:'a' as const,label:'a(t)',unit:experiment==='rotation'?'rad/s²':'m/s²',value:latest.a}
+  ];
+  const error=latest.theoreticalA!==undefined&&Math.abs(latest.theoreticalA)>0.001
+    ?Math.abs(latest.a-latest.theoreticalA)/Math.abs(latest.theoreticalA)*100:0;
+  const graphPath=(key:'s'|'v'|'a')=>{
+    const values=samples.map(sample=>sample[key]);
+    if(!values.length)return '';
+    const minimum=Math.min(...values);
+    const maximum=Math.max(...values);
+    const span=Math.max(maximum-minimum,Math.abs(maximum)*0.12,0.05);
+    return values.map((value,index)=>{
+      const x=4+(values.length<=1?0:index/(values.length-1)*92);
+      const y=45-((value-minimum)/span)*34;
+      return (index===0?'M ':'L ')+x.toFixed(1)+' '+y.toFixed(1);
+    }).join(' ');
+  };
   return <group>
-    <mesh position={[2.22,2.12,-2.9]} castShadow><boxGeometry args={[1.72,1.18,0.1]}/><meshStandardMaterial color="#17212d" metalness={0.72} roughness={0.22}/></mesh>
-    <mesh position={[2.22,1.49,-2.89]}><boxGeometry args={[0.52,0.12,0.16]}/><meshStandardMaterial color="#657782" metalness={0.82} roughness={0.26}/></mesh>
-    <Html position={[2.22,2.12,-2.835]} center distanceFactor={7} transform>
-      <div style={{width:320,padding:11,borderRadius:12,background:'linear-gradient(145deg,#101d2b,#172b3b)',border:'1px solid #5d8798',color:'#eaf6fb',boxShadow:'0 12px 34px #0009',fontFamily:'Inter,Arial,sans-serif',pointerEvents:'auto'}}>
-        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:7}}>
-          <div style={{fontSize:11,fontWeight:800,letterSpacing:1}}>MEXANIKA · JONLI TAHLIL</div>
-          <span style={{fontSize:9,color:samples.length?'#79dfbd':'#d5b878'}}>● {samples.length?'LIVE':'KUTISH'}</span>
+    <Html position={[2.87,2.12,-2.80]} center distanceFactor={1.5} transform occlude>
+      <div className="monitor-analytics" style={{width:205,padding:7,borderRadius:12,background:'linear-gradient(145deg,#101d2b,#172b3b)',border:'1px solid #5d8798',color:'#eaf6fb',boxShadow:'0 12px 34px #0009',fontFamily:'Inter,Arial,sans-serif',pointerEvents:'auto'}}>
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:5}}>
+          <b style={{fontSize:12,letterSpacing:.5}}>JONLI TAHLIL</b>
+          <span style={{fontSize:10,color:samples.length?'#79dfbd':'#d5b878'}}>● {samples.length?'LIVE':'KUTISH'}</span>
         </div>
-        <div style={{display:'flex',gap:4,flexWrap:'wrap',marginBottom:7}}>
-          {(Object.keys(names) as ExperimentId[]).map(id=><button key={id} onClick={()=>setExperiment(id)} style={{border:'1px solid #456274',borderRadius:5,padding:'4px 6px',color:'#eaf6fb',background:experiment===id?'#237b91':'#1b3040',fontSize:9,cursor:'pointer'}}>{names[id]}</button>)}
+        <div className="monitor-graphs" style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:4}}>
+          {graphSeries.map(item=><div key={item.key} style={{minWidth:0,textAlign:'center',padding:'3px 2px',border:'1px solid #365061',borderRadius:6,background:'#102333'}}>
+            <b style={{display:'block',fontSize:12,color:'#83e1d0'}}>{item.label}</b>
+            <svg viewBox="0 0 100 54" width="100%" height="54" role="img" aria-label={item.label+' grafigi'}>
+              <line x1="4" y1="45" x2="96" y2="45" stroke="#7895a5" strokeWidth="1"/>
+              <line x1="4" y1="5" x2="4" y2="45" stroke="#7895a5" strokeWidth="1"/>
+              <path d={graphPath(item.key)||'M 4 45'} fill="none" stroke="#53d6c1" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+            <small style={{display:'block',fontSize:9,color:'#dceaf2'}}>{item.value.toFixed(2)} {item.unit}</small>
+          </div>)}
         </div>
-        <div style={{display:'flex',gap:5,marginBottom:6}}>
-          {modes.map(item=><button key={item.id} onClick={()=>setMode(item.id)} style={{border:'1px solid #456274',borderRadius:6,padding:'5px 11px',color:'#eaf6fb',background:mode===item.id?'#237b91':'#1b3040',fontSize:11,cursor:'pointer'}}>{item.label}</button>)}
-        </div>
-        <svg viewBox="0 0 240 108" width="100%" height="106" role="img" aria-label={mode+' vaqt grafigi'}>
-          {[20,42,64,86].map(y=><line key={y} x1="12" y1={y} x2="236" y2={y} stroke="#557181" strokeWidth="0.7" opacity="0.55"/>)}
-          <line x1="12" y1="12" x2="12" y2="92" stroke="#a8c2cc" strokeWidth="1"/>
-          <line x1="12" y1="92" x2="236" y2="92" stroke="#a8c2cc" strokeWidth="1"/>
-          {graphPath&&<path d={graphPath} fill="none" stroke="#53d6c1" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"/>}
-          {graphPoints.length>0&&<circle cx={graphPoints[graphPoints.length-1].split(',')[0]} cy={graphPoints[graphPoints.length-1].split(',')[1]} r="3.5" fill="#f0b45b"/>}
-          <text x="218" y="105" fill="#a8c2cc" fontSize="8">t (s)</text>
-          <text x="15" y="10" fill="#a8c2cc" fontSize="8">{mode} · {units}</text>
-        </svg>
-        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'5px 10px',borderTop:'1px solid #365061',paddingTop:7,fontSize:9}}>
+        <div className="monitor-results" style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'4px 8px',borderTop:'1px solid #365061',paddingTop:6,marginTop:6,fontSize:10}}>
           <span style={{color:'#9eb7c4'}}>Vaqt</span><b style={{textAlign:'right'}}>{latest.time.toFixed(2)} s</b>
-          <span style={{color:'#9eb7c4'}}>{mode} qiymati</span><b style={{textAlign:'right',color:'#78e0c6'}}>{current.toFixed(3)} {units}</b>
-          <span style={{color:'#9eb7c4'}}>Tezlik vektori</span><b style={{textAlign:'right'}}>{latest.v.toFixed(2)} {experiment==='rotation'?'rad/s':'m/s'}</b>
-          <span style={{color:'#9eb7c4'}}>Tezlanish</span><b style={{textAlign:'right'}}>{latest.a.toFixed(2)} {units==='m'?'m/s²':units}</b>
-          {latest.theoreticalA!==undefined&&<><span style={{color:'#9eb7c4'}}>Nazariy a</span><b style={{textAlign:'right'}}>{latest.theoreticalA.toFixed(2)} m/s²</b><span style={{color:'#9eb7c4'}}>Nisbiy farq</span><b style={{textAlign:'right'}}>{error.toFixed(1)}%</b></>}
+          <span style={{color:'#9eb7c4'}}>Tezlik</span><b style={{textAlign:'right'}}>{latest.v.toFixed(2)} {experiment==='rotation'?'rad/s':'m/s'}</b>
+          <span style={{color:'#9eb7c4'}}>Tezlanish</span><b style={{textAlign:'right'}}>{latest.a.toFixed(2)} {experiment==='rotation'?'rad/s²':'m/s²'}</b>
+          {latest.theoreticalA!==undefined&&<><span style={{color:'#9eb7c4'}}>Nazariy a</span><b style={{textAlign:'right'}}>{latest.theoreticalA.toFixed(2)} {experiment==='rotation'?'rad/s²':'m/s²'}</b><span style={{color:'#9eb7c4'}}>Farq</span><b style={{textAlign:'right'}}>{error.toFixed(1)}%</b></>}
         </div>
-        <div style={{marginTop:6,color:'#809aa8',fontSize:8}}>Ma’lumotlar tajriba simulyatsiyasidan olinadi · 10 Hz grafik yangilanishi</div>
       </div>
     </Html>
   </group>;
 }
 
-function LabRoom({ canControl }: { canControl:boolean }) {
+function LabRoom({ canControl, activeExperiment, setActiveExperiment, onMonitorClick, onMonitorBack, monitorFocused }: { canControl:boolean; activeExperiment:ExperimentId; setActiveExperiment:(id:ExperimentId)=>void; onMonitorClick:()=>void; onMonitorBack:()=>void; monitorFocused:boolean }) {
   return <group position={[-8,0,-5]}>
     {/* Exact room envelope: 8 m x 6 m x 3.2 m; floor level is y=0. */}
     <mesh position={[0,-0.06,0]} receiveShadow><boxGeometry args={[8,0.12,6]}/><meshStandardMaterial color="#879395" metalness={0.08} roughness={0.42}/></mesh>
@@ -723,8 +705,24 @@ function LabRoom({ canControl }: { canControl:boolean }) {
     <Text position={[-0.245,1.865,-2.84]} fontSize={0.075} color="#d8e8dc" anchorX="center">0</Text>
     <Text position={[0,1.63,-2.84]} fontSize={0.105} color="#d8e8dc" anchorX="center">g = 9,81 m/s²</Text>
     {/* Four independent workstations are built in MechanicalTableKit. */}
-    <MechanicalTableKit canControl={canControl}/>
-    <PhysicsDisplay/>
+    <MechanicalTableKit canControl={canControl} activeExperiment={activeExperiment}/>
+    <group position={[2.22,2.12,-2.90]}>
+      <mesh position={[0,0,0]} castShadow onClick={(event)=>{event.stopPropagation();if(!monitorFocused)onMonitorClick();}}>
+        <boxGeometry args={[2.52,1.48,0.12]}/><meshStandardMaterial color="#111b27" metalness={0.82} roughness={0.2}/>
+      </mesh>
+      <mesh position={[0,0,0.066]} onClick={(event)=>{event.stopPropagation();if(!monitorFocused)onMonitorClick();}}>
+        <boxGeometry args={[2.40,1.35,0.012]}/><meshBasicMaterial color="#102433"/>
+      </mesh>
+      <mesh position={[0,0.755,0.01]}><boxGeometry args={[2.52,0.035,0.10]}/><meshStandardMaterial color="#566574" metalness={0.72}/></mesh>
+      <mesh position={[0,-0.755,0.01]}><boxGeometry args={[2.52,0.035,0.10]}/><meshStandardMaterial color="#566574" metalness={0.72}/></mesh>
+    </group>
+    <Html position={[2.22,2.69,-2.80]} center distanceFactor={1.5} transform occlude>
+      <nav className="monitor-tabs" aria-label="Tajriba tanlash">
+        {([{id:'incline',label:'Qiya tekislik'},{id:'air-track',label:'Havo relsi'},{id:'projectile',label:'Otish'},{id:'free-fall',label:'Erkin tushish'},{id:'rotation',label:'Aylanish'}] as {id:ExperimentId;label:string}[]).map(item=><button key={item.id} className={activeExperiment===item.id?'active':''} onClick={()=>{setActiveExperiment(item.id);if(!monitorFocused)onMonitorClick();}}>{item.label}</button>)}
+        {monitorFocused&&<button className="monitor-back" onClick={onMonitorBack}>← Orqaga</button>}
+      </nav>
+    </Html>
+    <PhysicsDisplay experiment={activeExperiment}/>
     {/* Right wall instrument cabinet with glass doors and shelves. */}
     <group position={[3.55,0,-0.95]}>
       <mesh position={[0,1.0,0]} castShadow><boxGeometry args={[0.82,2.0,2.25]}/><meshStandardMaterial color="#345454" roughness={0.58}/></mesh>
@@ -770,9 +768,22 @@ function LabRoom({ canControl }: { canControl:boolean }) {
     <Text position={[0,0.15,2.82]} rotation={[0,Math.PI,0]} fontSize={0.12} color="#e4e8df" anchorX="center">MEXANIKA LABORATORIYASI · 8 m × 6 m</Text>
   </group>;
 }
-function CameraRig({ teacherRef, yaw }: { teacherRef: { current: THREE.Group | null }; yaw: number }) {
-  const { camera } = useThree();
+function CameraRig({ teacherRef, yaw, monitorFocused }: { teacherRef: { current: THREE.Group | null }; yaw: number; monitorFocused:boolean }) {
+  const { camera, size } = useThree();
   useFrame(({ clock }, delta) => {
+    const aspect = size.width / Math.max(size.height,1);
+    const perspectiveCamera = camera as THREE.PerspectiveCamera;
+    const desiredFov = monitorFocused && aspect >= 1 ? 45 : 76;
+    const nextFov = THREE.MathUtils.damp(perspectiveCamera.fov,desiredFov,5,delta);
+    if (Math.abs(perspectiveCamera.fov-nextFov)>0.01) { perspectiveCamera.fov=nextFov; perspectiveCamera.updateProjectionMatrix(); }
+    if (monitorFocused) {
+      const monitorDistance = aspect < 1 ? 3.8 : 3.0;
+      const monitorPosition = new THREE.Vector3(-5.78,2.12,-7.88+monitorDistance);
+      const monitorTarget = new THREE.Vector3(-5.78,2.12,-7.88);
+      camera.position.lerp(monitorPosition,1-Math.exp(-delta*5));
+      camera.lookAt(monitorTarget);
+      return;
+    }
     const teacher = teacherRef.current;
     if (!teacher) return;
     const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
@@ -786,7 +797,7 @@ function CameraRig({ teacherRef, yaw }: { teacherRef: { current: THREE.Group | n
   return null;
 }
 
-function CorridorScene({ selected, pendulumRunning, resetToken, microscopeObjective, microscopeFocus, microscopeLight, movement, yaw, renderQuality, canControl }: { selected:boolean; pendulumRunning:boolean; resetToken:number; microscopeObjective:number; microscopeFocus:number; microscopeLight:number; movement:[number,number]; yaw:number; renderQuality:'high'|'balanced'|'low'; canControl:boolean }) {
+function CorridorScene({ selected, pendulumRunning, resetToken, microscopeObjective, microscopeFocus, microscopeLight, movement, yaw, renderQuality, canControl, activeExperiment, setActiveExperiment, monitorFocused, onMonitorClick, onMonitorBack }: { selected:boolean; pendulumRunning:boolean; resetToken:number; microscopeObjective:number; microscopeFocus:number; microscopeLight:number; movement:[number,number]; yaw:number; renderQuality:'high'|'balanced'|'low'; canControl:boolean; activeExperiment:ExperimentId; setActiveExperiment:(id:ExperimentId)=>void; monitorFocused:boolean; onMonitorClick:()=>void; onMonitorBack:()=>void }) {
   const destination:[number,number,number] = selected ? [-5.5,0,-3] : [0,0,10];
   const teacherRef = useRef<THREE.Group>(null);
   return <>
@@ -811,10 +822,10 @@ function CorridorScene({ selected, pendulumRunning, resetToken, microscopeObject
       <mesh position={[0,3.12,z]}><boxGeometry args={[1.2,0.035,0.18]}/><meshStandardMaterial color="#f3d58b" emissive="#f3d58b" emissiveIntensity={0.8}/></mesh>
     </group>)}
     {[-12,-6,0,6,12].map(z=><group key={z}><mesh position={[-2.2,3.05,z]}><boxGeometry args={[1.2,0.045,1.1]}/><meshStandardMaterial color="#fff0c8" emissive="#ffe5ad" emissiveIntensity={0.7}/></mesh><mesh position={[2.2,3.05,z]}><boxGeometry args={[1.2,0.045,1.1]}/><meshStandardMaterial color="#fff0c8" emissive="#ffe5ad" emissiveIntensity={0.7}/></mesh></group>)}
-    <LabRoom canControl={canControl}/>
+    <LabRoom canControl={canControl} activeExperiment={activeExperiment} setActiveExperiment={setActiveExperiment} onMonitorClick={onMonitorClick} onMonitorBack={onMonitorBack} monitorFocused={monitorFocused}/>
     {renderQuality !== 'low' && <ContactShadows position={[-8,0.012,-5]} opacity={0.28} scale={8.5} blur={2.4} far={4.5} resolution={renderQuality === 'high' ? 256 : 128}/>}
     <Teacher destination={destination} teacherRef={teacherRef} movement={movement} yaw={yaw}/>
-    <CameraRig teacherRef={teacherRef} yaw={yaw}/>
+    <CameraRig teacherRef={teacherRef} yaw={yaw} monitorFocused={monitorFocused}/>
     <Environment preset="warehouse"/>
   </>;
 }
@@ -839,6 +850,10 @@ export default function Home() {
   const [selected,setSelected] = useState(false);
   const [activeTopic,setActiveTopic] = useState<typeof topics[number] | null>(null);
   const [immersive,setImmersive] = useState(false);
+  const [activeExperiment,setActiveExperiment] = useState<ExperimentId>('incline');
+  const [monitorFocused,setMonitorFocused] = useState(false);
+  const [lessonPanelOpen,setLessonPanelOpen] = useState(false);
+  const [showHint,setShowHint] = useState(true);
   const [pendulumRunning,setPendulumRunning] = useState(true);
   const [pendulumResetToken,setPendulumResetToken] = useState(0);
   const [microscopeObjective,setMicroscopeObjective] = useState(10);
@@ -856,6 +871,7 @@ export default function Home() {
   const [lessonStartedAt,setLessonStartedAt] = useState<string>('');
   const canControl = teacherMode && lessonStatus === 'active';
   const dragRef = useRef<{x:number;y:number}|null>(null);
+  useEffect(()=>{if(!immersive)return;setShowHint(true);const timer=window.setTimeout(()=>setShowHint(false),5000);return()=>window.clearTimeout(timer);},[immersive]);
   useEffect(() => {
     const mobile = window.matchMedia('(max-width: 768px), (pointer: coarse)').matches;
     const device = navigator as Navigator & { deviceMemory?: number };
@@ -905,11 +921,12 @@ export default function Home() {
     </main>
     {immersive && <section className="immersive" role="dialog" aria-modal="true" aria-label="3D virtual laboratoriya">
       <header className="immersive-top"><div className="brand"><span className="brand-mark">V</span><span>VIRTUAL <b>LAB</b></span></div><div className="immersive-heading"><b>3D MAVZULAR LABORATORIYASI</b><small>Mavzuni tanlang — ustoz laboratoriyaga yo‘l oladi</small></div><button className="exit-3d" onClick={()=>setImmersive(false)} aria-label="Asosiy saytga qaytish">✕ <span>Saytga qaytish</span></button></header>
-      <div className="immersive-controls">
+      {!selected && <div className="immersive-controls">
         <div className="immersive-search"><label htmlFor="topic-search">MAVZUNI TANLANG</label><input id="topic-search" aria-label="Mavzu qidirish" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Masalan: Mexanik harakat..." />{query && <button className="clear" onClick={()=>{setQuery('');setSelected(false);setActiveTopic(null)}}>Tozalash</button>}</div>
         {query && <div className="immersive-results">{filtered.length ? filtered.map(topic=><button key={topic.id} className="result" onClick={()=>chooseTopic(topic)}><span>{topic.title}</span><small>{topic.room} ↗</small></button>) : <div className="no-results">Bu mavzu hozircha topilmadi.</div>}</div>}
-      </div>
-      <div className="lesson-panel">
+      </div>}
+      <button className="lesson-toggle" onClick={()=>setLessonPanelOpen(value=>!value)} aria-expanded={lessonPanelOpen}>▤ Raqamli dars</button>
+      {lessonPanelOpen && <div className="lesson-panel">
         <div className="lesson-panel-head"><span><b>RAQAMLI DARS</b><small>{lessonStatus==='active'?'Dars faol':lessonStatus==='paused'?'Dars pauzada':lessonStatus==='finished'?'Dars yakunlangan':'Dars boshlanmagan'}</small></span><span className={canControl?'lesson-live':'lesson-lock'}>{canControl?'USTOZ':'KUZATUV'}</span></div>
         <div className="lesson-role-row"><span>Foydalanish</span><button onClick={()=>setClassroomMode(value=>!value)}>{classroomMode?'Sinf ekrani':'Shaxsiy qurilma'}</button></div>
         {classroomMode&&<p className="lesson-note classroom-note">Bitta kompyuter yoki proyektor yetarli. O‘quvchilarga telefon shart emas — butun sinf tajribani umumiy ekranda kuzatadi.</p>}
@@ -921,8 +938,8 @@ export default function Home() {
         {teacherMode&&classroomMode&&<div className="classroom-groups"><b>Guruh javoblarini qayd etish</b><small>Ustoz har bir to‘g‘ri javobni belgilaydi</small><div className="group-score-grid">{groupScores.map((score,index)=><div className="group-score" key={index}><span>{index+1}-guruh</span><button onClick={()=>setGroupScores(values=>values.map((value,i)=>i===index?value+1:value))}>+1</button><b>{score}</b></div>)}</div><button className="group-reset" onClick={()=>setGroupScores([0,0,0,0])}>Hisobni tozalash</button></div>}
         <button className="lesson-export" onClick={exportLessonReport}>Hisobotni CSV formatida olish ↓</button>
         <small className="lesson-disclaimer">Telefon yoki planshet o‘quvchi uchun majburiy emas. Sinf rejimi bitta umumiy ekran uchun. Guruh hisobi hozircha shu qurilmada saqlanadi; tarmoq orqali sinxronlash va haqiqiy foydalanuvchi huquqlari keyingi bosqichda.</small>
-      </div>
-      <div className="immersive-stage" onPointerDown={event=>{ if ((event.target as HTMLElement).closest('button, input, select, label')) return; dragRef.current={x:event.clientX,y:event.clientY}; }} onPointerMove={event=>{ if(!dragRef.current) return; const dx=event.clientX-dragRef.current.x; dragRef.current={x:event.clientX,y:event.clientY}; setYaw(value=>value-dx*0.004); }} onPointerUp={()=>{dragRef.current=null;}} onPointerCancel={()=>{dragRef.current=null;}}><div className="viewport-label">BIRINCHI SHAXS · USTOZ KO‘ZI BILAN</div><Canvas
+      </div>}
+      <div className="immersive-stage" onPointerDown={event=>{ if (monitorFocused || (event.target as HTMLElement).closest('button, input, select, label')) return; dragRef.current={x:event.clientX,y:event.clientY}; }} onPointerMove={event=>{ if(monitorFocused || !dragRef.current) return; const dx=event.clientX-dragRef.current.x; dragRef.current={x:event.clientX,y:event.clientY}; setYaw(value=>value-dx*0.004); }} onPointerUp={()=>{dragRef.current=null;}} onPointerCancel={()=>{dragRef.current=null;}}><div className="viewport-label">BIRINCHI SHAXS · USTOZ KO‘ZI BILAN</div><Canvas
         shadows={renderQuality !== 'low'}
         dpr={renderQuality === 'high' ? [1, 1.5] : renderQuality === 'balanced' ? [0.8, 1.1] : [0.65, 0.85]}
         gl={{ antialias: renderQuality === 'high', powerPreference: 'high-performance', alpha: false }}
@@ -934,8 +951,8 @@ export default function Home() {
           onIncline={() => setRenderQuality(deviceClass === 'mobile' ? 'balanced' : 'high')}
         />
         <FrameRateMonitor onFpsChange={setFps}/>
-        <CorridorScene selected={selected} pendulumRunning={pendulumRunning} resetToken={pendulumResetToken} microscopeObjective={microscopeObjective} microscopeFocus={microscopeFocus} microscopeLight={microscopeLight} movement={movement} yaw={yaw} renderQuality={renderQuality} canControl={canControl}/>
-      </Canvas><div className="move-pad" aria-label="Yurish boshqaruvi"><button aria-label="Oldinga yurish" onPointerDown={()=>setMovement([0,1])} onPointerUp={()=>setMovement([0,0])} onPointerLeave={()=>setMovement([0,0])}>▲</button><button aria-label="Chapga yurish" onPointerDown={()=>setMovement([-1,0])} onPointerUp={()=>setMovement([0,0])} onPointerLeave={()=>setMovement([0,0])}>◀</button><button aria-label="Orqaga yurish" onPointerDown={()=>setMovement([0,-1])} onPointerUp={()=>setMovement([0,0])} onPointerLeave={()=>setMovement([0,0])}>▼</button><button aria-label="O‘ngga yurish" onPointerDown={()=>setMovement([1,0])} onPointerUp={()=>setMovement([0,0])} onPointerLeave={()=>setMovement([0,0])}>▶</button></div><div className="hint">Ekranni suring — qarash · joystick — yurish · kompyuterda WASD</div><div className="teacher-caption"><span className="avatar-dot">●</span><span><b>{selected ? 'Laboratoriyaga kirish' : 'Koridorni kuzatish'}</b><small>{activeTopic ? activeTopic.title : 'Ustoz nigohi · real ko‘rish nuqtasi'}</small></span></div><div className="performance-hud"><b>{fps || '--'} FPS</b><span>{renderQuality === 'high' ? 'Yuqori' : renderQuality === 'balanced' ? 'Balansli' : 'Tejamkor'} · {deviceClass === 'mobile' ? 'Telefon' : 'Kompyuter'}</span></div></div>
+        <CorridorScene selected={selected} pendulumRunning={pendulumRunning} resetToken={pendulumResetToken} microscopeObjective={microscopeObjective} microscopeFocus={microscopeFocus} microscopeLight={microscopeLight} movement={movement} yaw={yaw} renderQuality={renderQuality} canControl={canControl} activeExperiment={activeExperiment} setActiveExperiment={setActiveExperiment} monitorFocused={monitorFocused} onMonitorClick={()=>setMonitorFocused(true)} onMonitorBack={()=>setMonitorFocused(false)}/>
+      </Canvas>{!monitorFocused && <div className="move-pad" aria-label="Yurish boshqaruvi"><button aria-label="Oldinga yurish" onPointerDown={()=>setMovement([0,1])} onPointerUp={()=>setMovement([0,0])} onPointerLeave={()=>setMovement([0,0])}>▲</button><button aria-label="Chapga yurish" onPointerDown={()=>setMovement([-1,0])} onPointerUp={()=>setMovement([0,0])} onPointerLeave={()=>setMovement([0,0])}>◀</button><button aria-label="Orqaga yurish" onPointerDown={()=>setMovement([0,-1])} onPointerUp={()=>setMovement([0,0])} onPointerLeave={()=>setMovement([0,0])}>▼</button><button aria-label="O‘ngga yurish" onPointerDown={()=>setMovement([1,0])} onPointerUp={()=>setMovement([0,0])} onPointerLeave={()=>setMovement([0,0])}>▶</button></div>}{!monitorFocused && showHint && <div className="hint">Ekranni suring — qarash · joystick — yurish · kompyuterda WASD</div>}<button className="teacher-caption corridor-view-toggle" onClick={()=>{setMonitorFocused(false);setSelected(false);}}><span className="avatar-dot">●</span><span><b>Koridorni kuzatish</b><small>{monitorFocused?'Laboratoriya monitoridan chiqish':activeTopic ? activeTopic.title : 'Ustoz nigohi · real ko‘rish nuqtasi'}</small></span></button><div className="performance-hud"><b>{fps || '--'} FPS</b><span>{renderQuality === 'high' ? 'Yuqori' : renderQuality === 'balanced' ? 'Balansli' : 'Tejamkor'} · {deviceClass === 'mobile' ? 'Telefon' : 'Kompyuter'}</span></div></div>
       <div className="immersive-footer"><span>3D TAJRIBA MUHITI</span><span>TAJRIBALAR O‘QITUVCHI NAZORATIDA</span></div>
     </section>}
   </>;
