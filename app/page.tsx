@@ -475,13 +475,19 @@ function RotationExperiment() {
   const disc=useRef<THREE.Group>(null);
   const [turns,setTurns]=useState(0);
   const accumulated=useRef(0);
+  const elapsed=useRef(0);
+  const telemetryClock=useRef(0);
   useFrame((_,delta)=>{
     if(!running||!disc.current)return;
     const step=Math.min(delta,0.05);
     disc.current.rotation.y+=omega*step;
+    elapsed.current+=step;
+    telemetryClock.current+=step;
+    if(telemetryClock.current>=0.1){telemetryClock.current=0;publishPhysicsSample('rotation',{time:elapsed.current,s:elapsed.current*omega,v:omega,a:0,theoreticalA:0});}
     accumulated.current+=omega*step/(Math.PI*2);
     if(accumulated.current>=1){const whole=Math.floor(accumulated.current);accumulated.current-=whole;setTurns(value=>value+whole);}
   });
+  useEffect(()=>{if(!running){elapsed.current=0;telemetryClock.current=0;resetPhysicsSamples('rotation');}},[running]);
   return <group position={[2,0.925,0.85]}>
     <group ref={disc}>
       <mesh position={[0,0.08,0]} castShadow><cylinderGeometry args={[0.43,0.43,0.09,48]}/><meshStandardMaterial color="#64798d" metalness={0.7} roughness={0.3}/></mesh>
