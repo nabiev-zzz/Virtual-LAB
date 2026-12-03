@@ -85,7 +85,7 @@ try {
         await startButton.evaluate(element => element.click());
         await page.waitForTimeout(4200);
         const resultText = await page.locator('.monitor-results').innerText();
-        const timeMatch = resultText.match(/Vaqt\\s*(\\d+(?:\\.\\d+)?)\\s*s/);
+        const timeMatch = resultText.match(/Vaqt\s*(\d+(?:\.\d+)?)\s*s/);
         if (!timeMatch || Number(timeMatch[1]) <= 0.05) failures.push(`${viewport.name}: ${name} did not publish advancing simulation time (${resultText})`);
         const graphPaths = await page.locator('.monitor-analytics svg path').evaluateAll(paths => paths.map(path => path.getAttribute('d') || ''));
         if (!graphPaths.some(path => path.includes('L '))) failures.push(`${viewport.name}: ${name} live graph did not draw a trajectory`);
