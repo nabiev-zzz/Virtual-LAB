@@ -113,18 +113,25 @@ export default function Home() {
   const [query,setQuery] = useState('');
   const [selected,setSelected] = useState(false);
   const [activeTopic,setActiveTopic] = useState<typeof topics[number] | null>(null);
+  const [immersive,setImmersive] = useState(false);
   const filtered = topics.filter(t=>t.title.toLowerCase().includes(query.toLowerCase()));
   function chooseTopic(topic:typeof topics[number]) { setActiveTopic(topic); setSelected(true); setQuery(topic.title); }
-  return <main className="shell">
-    <header className="topbar"><div className="brand"><span className="brand-mark">V</span><span>VIRTUAL <b>LAB</b></span></div><span className="status"><i/> 3D MUHIT FAOL</span></header>
-    <section className="intro"><div className="eyebrow">VIRTUAL SCIENCE CAMPUS</div><h1>Bilim sari <span>yo‘l</span>.</h1><p>Ustoz bilan laboratoriya koridoridan kerakli mavzuga yo‘l oling. Mavzuni qidiring — ustoz sizni tegishli xona eshigi oldida kutib oladi.</p></section>
-    <section className="search-panel">
-      <div className="search-copy"><span className="search-icon">⌕</span><div><b>Mavzuni qidirish</b><small>Hozircha fizika laboratoriyasi ochiq</small></div></div>
-      <input aria-label="Mavzu qidirish" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Masalan: Mexanik harakat..." />
-      {query && <button className="clear" onClick={()=>{setQuery('');setSelected(false);setActiveTopic(null)}}>Tozalash</button>}
-      {query && <div className="results">{filtered.length ? filtered.map(topic=><button key={topic.id} className="result" onClick={()=>chooseTopic(topic)}><span>{topic.title}</span><small>{topic.room} ↗</small></button>) : <div className="no-results">Bu mavzu hozircha topilmadi.</div>}</div>}
-    </section>
-    <section className="viewport"><div className="viewport-label">3D KORIDOR / UCHINCHI SHAXS KO‘RINISHI</div><Canvas shadows camera={{position:[0,4,16],fov:62}}><CorridorScene selected={selected}/></Canvas><div className="hint">Kamera ustoz ortidan avtomatik kuzatadi · qo‘lda aylantirish va zoom o‘chirilgan</div><div className="teacher-caption"><span className="avatar-dot">U</span><span><b>{selected ? 'Ustoz xonangiz oldida' : 'Ustoz sizni kutmoqda'}</b><small>{activeTopic ? activeTopic.title : 'Mavzuni qidiruvdan tanlang'}</small></span></div></section>
-    <footer><span>VIRTUAL LAB · PREVIEW BUILD</span><span>TAJRIBALAR O‘QITUVCHI NAZORATIDA</span></footer>
-  </main>;
+  return <>
+    <main className="shell">
+      <header className="topbar"><div className="brand"><span className="brand-mark">V</span><span>VIRTUAL <b>LAB</b></span></div><span className="status"><i/> 3D MUHIT TAYYOR</span></header>
+      <section className="intro home-intro"><div className="eyebrow">VIRTUAL SCIENCE CAMPUS</div><h1>Bilim sari <span>yo‘l</span>.</h1><p>Fizika va boshqa fanlarni interaktiv 3D tajribalar orqali o‘rganing. Mavzuni tanlang, laboratoriyaga kiring va jarayonni harakatda kuzating.</p>
+        <button className="launch-3d" onClick={()=>setImmersive(true)}><span className="launch-icon">▶</span><span><b>Mavzularni 3D formatda o‘rganing</b><small>Interaktiv laboratoriyani ochish</small></span><span className="launch-arrow">↗</span></button>
+      </section>
+      <footer><span>VIRTUAL LAB · INTERACTIVE SCIENCE</span><span>TAJRIBALAR O‘QITUVCHI NAZORATIDA</span></footer>
+    </main>
+    {immersive && <section className="immersive" role="dialog" aria-modal="true" aria-label="3D virtual laboratoriya">
+      <header className="immersive-top"><div className="brand"><span className="brand-mark">V</span><span>VIRTUAL <b>LAB</b></span></div><div className="immersive-heading"><b>3D MAVZULAR LABORATORIYASI</b><small>Mavzuni tanlang — ustoz laboratoriyaga yo‘l oladi</small></div><button className="exit-3d" onClick={()=>setImmersive(false)} aria-label="Asosiy saytga qaytish">✕ <span>Saytga qaytish</span></button></header>
+      <div className="immersive-controls">
+        <div className="immersive-search"><label htmlFor="topic-search">MAVZUNI TANLANG</label><input id="topic-search" aria-label="Mavzu qidirish" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Masalan: Mexanik harakat..." />{query && <button className="clear" onClick={()=>{setQuery('');setSelected(false);setActiveTopic(null)}}>Tozalash</button>}</div>
+        {query && <div className="immersive-results">{filtered.length ? filtered.map(topic=><button key={topic.id} className="result" onClick={()=>chooseTopic(topic)}><span>{topic.title}</span><small>{topic.room} ↗</small></button>) : <div className="no-results">Bu mavzu hozircha topilmadi.</div>}</div>}
+      </div>
+      <div className="immersive-stage"><div className="viewport-label">3D KORIDOR · UCHINCHI SHAXS KO‘RINISHI</div><Canvas shadows camera={{position:[0,4,16],fov:62}}><CorridorScene selected={selected}/></Canvas><div className="hint">Kamera ustoz ortidan avtomatik kuzatadi · qo‘lda aylantirish va zoom o‘chirilgan</div><div className="teacher-caption"><span className="avatar-dot">U</span><span><b>{selected ? 'Ustoz xonangiz oldida' : 'Ustoz sizni kutmoqda'}</b><small>{activeTopic ? activeTopic.title : 'Mavzuni qidiruvdan tanlang'}</small></span></div></div>
+      <div className="immersive-footer"><span>3D TAJRIBA MUHITI</span><span>TAJRIBALAR O‘QITUVCHI NAZORATIDA</span></div>
+    </section>}
+  </>;
 }
