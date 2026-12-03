@@ -225,9 +225,9 @@ fieldset:disabled{opacity:.62}
 
 /* Single wall-mounted 16:9 teaching monitor */
  .monitor-tabs{width:440px;display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid #66889a;border-radius:12px;background:rgba(8,20,31,.97);box-shadow:0 8px 24px #0009;font-family:Inter,Arial,sans-serif;pointer-events:auto}
-.monitor-tabs button{flex:1;min-width:0;border:1px solid #476477;border-radius:8px;padding:12px 9px;background:#1b3040;color:#eaf6fb;font:700 15px Inter,Arial,sans-serif;white-space:nowrap;cursor:pointer}
+ .monitor-tabs button{flex:1;min-width:0;border:1px solid #476477;border-radius:8px;padding:8px 5px;background:#1b3040;color:#eaf6fb;font:700 12px Inter,Arial,sans-serif;white-space:nowrap;cursor:pointer}
 .monitor-tabs button.active{background:#237b91;border-color:#67d8e7;color:#fff;box-shadow:0 0 0 2px #67d8e733}
-.monitor-tabs button.monitor-back{flex:0 0 auto;background:#463d79;border-color:#8c80e0}
+ .monitor-tabs button.monitor-back{position:absolute;right:0;top:-42px;flex:0 0 auto;background:#463d79;border-color:#8c80e0}
  .monitor-controls{width:205px!important;padding:8px!important}
 .monitor-controls label,.monitor-controls b,.monitor-controls span{font-size:12px!important}
 .monitor-controls button{font-size:12px!important;padding:7px 8px!important}
@@ -252,7 +252,7 @@ fieldset:disabled{opacity:.62}
  .monitor-analytics svg text{font-size:7px!important}
 }
 /* Keep the navigation, joystick, FPS and captions in separate safe areas. */
-.immersive-stage .teacher-caption{left:14px;right:auto;top:14px;bottom:auto;max-width:min(280px,55vw)}
+ .immersive-stage .teacher-caption{left:14px;right:auto;top:14px;bottom:auto;max-width:min(280px,55vw);border:1px solid #ffffff20;background:#0b1220dc;color:#edf2ff;cursor:pointer;text-align:left;font:inherit}
 .immersive-stage .performance-hud{right:14px;top:14px;bottom:auto}
 @media(max-width:650px){
  .immersive-stage .teacher-caption{left:10px;top:10px;right:112px;bottom:auto;max-width:none;padding:7px 9px}
