@@ -317,7 +317,9 @@ function AirTrackExperiment() {
   const [initialSpeed,setInitialSpeed] = useState(0.8);
   const [elapsed,setElapsed] = useState(0);
   const cart=useRef<THREE.Group>(null);
+  const secondCart=useRef<THREE.Group>(null);
   const state=useRef<MotionState>({position:0,velocity:0});
+  const secondState=useRef<MotionState>({position:0,velocity:0});
   const accumulator=useRef(0);
   const [collisions,setCollisions]=useState(0);
   const collided=useRef(false);
@@ -327,10 +329,17 @@ function AirTrackExperiment() {
     let steps=0;
     while(accumulator.current>=PHYSICS_DT&&steps<12){
       state.current=rk4InclineStep(state.current,PHYSICS_DT,{angleRadians:0,frictionCoefficient:0.002,massKg:0.45,quadraticDrag:0.001});
-      if(state.current.position>0.83&&!collided.current){
-        state.current={position:0.83,velocity:-Math.abs(state.current.velocity)*0.72};
+      if(state.current.position>0.53&&!collided.current){
+        const incoming=state.current.velocity;
+        const restitution=0.72;
+        state.current={position:0.53,velocity:incoming*(1-restitution)/2};
+        secondState.current={position:0,velocity:incoming*(1+restitution)/2};
         collided.current=true;
         setCollisions(value=>value+1);
+      }
+      if(collided.current&&secondState.current.velocity>0){
+        secondState.current=rk4InclineStep(secondState.current,PHYSICS_DT,{angleRadians:0,frictionCoefficient:0.002,massKg:0.45,quadraticDrag:0.001});
+        if(secondCart.current)secondCart.current.position.x=0.15+secondState.current.position;
       }
       if(state.current.position<0){state.current={position:0,velocity:0};setRunning(false);}
       if(state.current.position>1.35){state.current={position:1.35,velocity:0};setRunning(false);}
@@ -339,7 +348,7 @@ function AirTrackExperiment() {
     if(cart.current)cart.current.position.x=-0.68+state.current.position;
     if(steps>0)setElapsed(value=>value+steps*PHYSICS_DT);
   });
-  const reset=()=>{state.current={position:0,velocity:0};accumulator.current=0;collided.current=false;if(cart.current)cart.current.position.x=-0.68;setElapsed(0);setCollisions(0);setRunning(false);};
+  const reset=()=>{state.current={position:0,velocity:0};secondState.current={position:0,velocity:0};accumulator.current=0;collided.current=false;if(cart.current)cart.current.position.x=-0.68;if(secondCart.current)secondCart.current.position.x=0.15;setElapsed(0);setCollisions(0);setRunning(false);};
   const start=()=>{if(state.current.velocity===0&&state.current.position===0)state.current.velocity=initialSpeed;setRunning(value=>!value);};
   return <group position={[0,0.96,-1.15]}>
     <mesh position={[0,0.045,0]} castShadow><boxGeometry args={[1.75,0.09,0.24]}/><meshStandardMaterial color="#53677b" metalness={0.72} roughness={0.28}/></mesh>
@@ -348,7 +357,7 @@ function AirTrackExperiment() {
       <mesh castShadow><boxGeometry args={[0.3,0.13,0.2]}/><meshStandardMaterial color="#d58c3e" metalness={0.45} roughness={0.32}/></mesh>
       {[-0.1,0.1].map(x=><mesh key={x} position={[x,-0.08,0]} rotation={[0,0,Math.PI/2]}><cylinderGeometry args={[0.055,0.055,0.035,18]}/><meshStandardMaterial color="#273545" metalness={0.72}/></mesh>)}
     </group>
-    <group position={[0.15,0.18,0]}>
+    <group ref={secondCart} position={[0.15,0.18,0]}>
       <mesh castShadow><boxGeometry args={[0.3,0.13,0.2]}/><meshStandardMaterial color="#3f9bbd" metalness={0.45} roughness={0.32}/></mesh>
       {[-0.1,0.1].map(x=><mesh key={x} position={[x,-0.08,0]} rotation={[0,0,Math.PI/2]}><cylinderGeometry args={[0.055,0.055,0.035,18]}/><meshStandardMaterial color="#273545" metalness={0.72}/></mesh>)}
     </group>
