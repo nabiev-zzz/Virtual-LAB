@@ -26,6 +26,12 @@ try {
       hasTouch: viewport.hasTouch,
     });
     const page = await context.newPage();
+    if (viewport.isMobile) {
+      await page.addInitScript(() => {
+        Object.defineProperty(navigator, 'deviceMemory', { configurable:true, get:()=>2 });
+        Object.defineProperty(navigator, 'hardwareConcurrency', { configurable:true, get:()=>2 });
+      });
+    }
     const pageErrors = [];
     page.on('pageerror', error => pageErrors.push(error.message));
 
