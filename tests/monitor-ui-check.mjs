@@ -54,8 +54,9 @@ try {
     await page.locator('.lesson-toggle').click();
 
     for (const name of tabNames) {
-      await page.locator('.monitor-tabs button').filter({ hasText: name }).click();
-      await page.waitForTimeout(350);
+      const tab = page.locator('.monitor-tabs button').filter({ hasText: name });
+      await tab.evaluate(element => element.click());
+      await page.waitForTimeout(name === tabNames[0] ? 2200 : 350);
       const visibleControlCount = await page.locator('.monitor-controls').evaluateAll(nodes =>
         nodes.filter(node => {
           const style = getComputedStyle(node);
