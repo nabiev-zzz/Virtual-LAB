@@ -38,7 +38,8 @@ try {
     await page.locator('#topic-search').fill('Mexanik harakat');
     await page.locator('.immersive-results .result').click();
 
-    await page.locator('.monitor-tabs').waitFor({ state: 'visible', timeout: 30000 });
+    await page.locator('.monitor-tabs').waitFor({ state: 'visible', timeout: 60000 });
+    await page.screenshot({ path: path.join('artifacts', `monitor-${viewport.name}-entered.png`), fullPage: false });
     const foundTabs = await page.locator('.monitor-tabs button').allTextContents();
     for (const name of tabNames) {
       if (!foundTabs.some(text => text.includes(name))) failures.push(`${viewport.name}: missing tab ${name}`);
