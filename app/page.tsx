@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { ContactShadows, Environment, Text } from '@react-three/drei';
+import { ContactShadows, Environment, Html, Text } from '@react-three/drei';
 import * as THREE from 'three';
 
 const topics = [
@@ -226,12 +226,27 @@ function StationBench({ position, tone = '#f1f3f4' }: { position:[number,number,
   </group>;
 }
 function MechanicalTableKit() {
+  const [selectedStation,setSelectedStation] = useState<string|null>(null);
   const steel = <meshStandardMaterial color="#8796a5" metalness={0.78} roughness={0.28}/>;
   return <group>
     <StationBench position={[-2,0,-1.15]}/>
     <StationBench position={[2,0,-1.15]} tone='#e7ebee'/>
     <StationBench position={[-2,0,1.15]}/>
     <StationBench position={[2,0,1.15]} tone='#e7ebee'/>
+    {[
+      {title:'QIYA TEKISLIK · burchak va tezlanish',x:-2,z:-1.15},
+      {title:'HAVO YOSTIQLI RELS · aravalar va fotodatchiklar',x:0,z:-1.15},
+      {title:'OTISH VA ERKIN TUSHISH · o‘lchov to‘ri',x:-2,z:1.15},
+      {title:'AYLANMA HARAKAT · disk va dumalash',x:2,z:1.15}
+    ].map(item=><group key={item.title}>
+      <mesh position={[item.x,1.43,item.z]} onClick={event=>{event.stopPropagation();setSelectedStation(item.title);}}>
+        <boxGeometry args={[1.82,0.38,1.3]}/>
+        <meshBasicMaterial transparent opacity={0} depthWrite={false}/>
+      </mesh>
+      {selectedStation===item.title && <Html position={[item.x,1.78,item.z]} center distanceFactor={8} style={{pointerEvents:'none'}}>
+        <div style={{padding:'8px 12px',border:'1px solid #65c9f4',borderRadius:10,background:'rgba(10,24,38,.94)',color:'#f3f8fc',fontSize:13,fontWeight:700,whiteSpace:'nowrap',boxShadow:'0 8px 24px #0007'}}>{item.title}</div>
+      </Html>}
+    </group>)}
     {/* Inclined plane, wooden track, adjustable support and sliding cart. */}
     <group position={[-2,0.98,-1.15]}>
       <mesh position={[0,0.035,0]} castShadow><boxGeometry args={[1.45,0.07,0.38]}/><meshStandardMaterial color="#b18b5e" roughness={0.58}/></mesh>
@@ -244,7 +259,6 @@ function MechanicalTableKit() {
       </group>
       <mesh position={[0.38,0.09,0]}><boxGeometry args={[0.08,0.18,0.08]}/><meshStandardMaterial color="#596b7b" metalness={0.7}/></mesh>
       <mesh position={[0.38,0.2,0]}><cylinderGeometry args={[0.13,0.13,0.025,20]}/><meshStandardMaterial color="#d1d9df" metalness={0.8}/></mesh>
-      <Text position={[0,-0.01,0.24]} fontSize={0.075} color="#344354" anchorX="center">QIYA TEKISLIK</Text>
     </group>
     {/* One-metre rail, low-friction cart and two optical gates. */}
     <group position={[0,0.98,-1.15]}>
@@ -259,7 +273,6 @@ function MechanicalTableKit() {
         <mesh position={[0,0.49,0]}><boxGeometry args={[0.12,0.035,0.18]}/><meshStandardMaterial color="#e0a84f" emissive="#d58c35" emissiveIntensity={0.12}/></mesh>
         <mesh position={[0,0.25,0.095]}><sphereGeometry args={[0.035,12,12]}/><meshStandardMaterial color="#73d7ed" emissive="#36b7d5" emissiveIntensity={0.5}/></mesh>
       </group>)}
-      <Text position={[0,-0.01,0.2]} fontSize={0.07} color="#344354" anchorX="center">ARAVA VA FOTODATCHIKLAR</Text>
     </group>
     {/* Rotating disc with graduated rim. */}
     <group position={[2,1.0,1.15]}>
@@ -268,7 +281,6 @@ function MechanicalTableKit() {
       <mesh position={[0,0.15,0]}><cylinderGeometry args={[0.045,0.045,0.025,24]}/><meshStandardMaterial color="#d79b42" metalness={0.78}/></mesh>
       {Array.from({length:24},(_,i)=><mesh key={i} position={[Math.cos(i*Math.PI/12)*0.34,0.147,Math.sin(i*Math.PI/12)*0.34]}><boxGeometry args={[0.012,0.012,0.045]}/><meshStandardMaterial color="#334454"/></mesh>)}
       <mesh position={[0.19,0.19,0]}><sphereGeometry args={[0.055,16,16]}/><meshStandardMaterial color="#bd664e" roughness={0.4}/></mesh>
-      <Text position={[0,-0.01,0.48]} fontSize={0.07} color="#344354" anchorX="center">AYLANMA DISKI</Text>
     </group>
     {/* Sample bodies: solid sphere, cylinder and ring on a felt tray. */}
     <group position={[2,0.985,1.65]}>
@@ -282,33 +294,27 @@ function MechanicalTableKit() {
       <mesh position={[0,0.15,0]} rotation={[0,0,-0.16]}><cylinderGeometry args={[0.075,0.075,0.55,20]}/><meshStandardMaterial color="#5e7183" metalness={0.78}/></mesh>
       <mesh position={[0.045,0.31,0]} rotation={[0,0,-0.16]}><cylinderGeometry args={[0.092,0.092,0.08,20]}/><meshStandardMaterial color="#c58c45" metalness={0.7}/></mesh>
       <mesh position={[0,0.04,0]}><boxGeometry args={[0.42,0.07,0.28]}/><meshStandardMaterial color="#384b60" metalness={0.7}/></mesh>
-      <Text position={[0,-0.015,0.19]} fontSize={0.06} color="#344354" anchorX="center">TO‘P OTGICH</Text>
     </group>
     <group position={[-1.5,0.99,1.15]}>
       <mesh position={[0,0.16,0]}><cylinderGeometry args={[0.018,0.018,0.32,12]}/><meshStandardMaterial color="#9aaab7" metalness={0.82}/></mesh>
       {[-0.13,0.13].map(x=><mesh key={x} position={[x,0.12,0]} rotation={[0,0,x>0?0.6:-0.6]}><cylinderGeometry args={[0.012,0.012,0.3,10]}/><meshStandardMaterial color="#9aaab7" metalness={0.82}/></mesh>)}
       <mesh position={[0,0.32,0]}><torusGeometry args={[0.18,0.012,8,24,Math.PI]}/><meshStandardMaterial color="#d8b76d" metalness={0.6}/></mesh>
-      <Text position={[0,-0.015,0.2]} fontSize={0.06} color="#344354" anchorX="center">SHTATIV</Text>
     </group>
     <group position={[-2.25,0.99,-0.7]}>
       <mesh position={[0,0.025,0]}><boxGeometry args={[0.9,0.025,0.055]}/><meshStandardMaterial color="#e8e2d1" roughness={0.7}/></mesh>
       {Array.from({length:19},(_,i)=><mesh key={i} position={[-0.42+i*0.047,0.041,0.012]}><boxGeometry args={[0.008,0.008,i%5===0?0.04:0.02]}/><meshStandardMaterial color="#263748"/></mesh>)}
-      <Text position={[0,-0.005,0.09]} fontSize={0.055} color="#344354" anchorX="center">CHIZG‘ICH · 1 m</Text>
     </group>
     <group position={[-1.6,0.99,-0.7]}>
       <mesh position={[0,0.02,0]}><boxGeometry args={[0.22,0.025,0.18]}/><meshStandardMaterial color="#d9e1e5" metalness={0.3}/></mesh>
       <mesh position={[0,0.04,0]}><torusGeometry args={[0.075,0.008,8,24,Math.PI]}/><meshStandardMaterial color="#d49c42" metalness={0.65}/></mesh>
-      <Text position={[0,-0.01,0.12]} fontSize={0.05} color="#344354" anchorX="center">TRANSPORTIR</Text>
     </group>
     <group position={[0.55,0.99,-0.7]}>
       <mesh position={[0,0.07,0]}><boxGeometry args={[0.2,0.13,0.13]}/><meshStandardMaterial color="#33495d" roughness={0.4}/></mesh>
       <mesh position={[0,0.142,0.068]}><boxGeometry args={[0.13,0.045,0.008]}/><meshStandardMaterial color="#9ad6d0" emissive="#3e8883" emissiveIntensity={0.18}/></mesh>
-      <Text position={[0,-0.01,0.1]} fontSize={0.05} color="#344354" anchorX="center">SEKUNDOMER</Text>
     </group>
     <group position={[0.55,0.99,-1.15]}>
       <mesh position={[0,0.06,0]}><boxGeometry args={[0.3,0.12,0.25]}/><meshStandardMaterial color="#71818d" metalness={0.62}/></mesh>
       <mesh position={[0,0.13,0]}><boxGeometry args={[0.2,0.018,0.16]}/><meshStandardMaterial color="#dce7e8" roughness={0.3}/></mesh>
-      <Text position={[0,-0.01,0.17]} fontSize={0.055} color="#344354" anchorX="center">TAROZI</Text>
     </group>
   </group>;
 }
