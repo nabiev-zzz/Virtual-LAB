@@ -31,6 +31,9 @@ try {
 
     await page.goto('http://127.0.0.1:3000', { waitUntil: 'networkidle', timeout: 60000 });
     await page.locator('.launch-3d').click();
+    await page.waitForTimeout(1800);
+    const monitorVisibleFromCorridor = await page.locator('.monitor-tabs').isVisible().catch(() => false);
+    if (monitorVisibleFromCorridor) failures.push(`${viewport.name}: monitor HTML is visible from the corridor before entering the lab`);
     await page.locator('#topic-search').fill('Mexanik harakat');
     await page.locator('.immersive-results .result').click();
 
