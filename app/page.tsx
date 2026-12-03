@@ -495,7 +495,7 @@ export default function Home() {
   const [groupScores,setGroupScores] = useState([0,0,0,0]);
   const [lessonStatus,setLessonStatus] = useState<'ready'|'active'|'paused'|'finished'>('ready');
   const [lessonStartedAt,setLessonStartedAt] = useState<string>('');
-  const canControl = true;
+  const canControl = lessonStatus === 'active';
   const dragRef = useRef<{x:number;y:number}|null>(null);
   useEffect(()=>{if(!immersive)return;setShowHint(true);const timer=window.setTimeout(()=>setShowHint(false),5000);return()=>window.clearTimeout(timer);},[immersive]);
   useEffect(() => {
@@ -567,7 +567,7 @@ export default function Home() {
           <div className="nav-bottom"><span className="status-led"/> O‘qituvchi nazoratida</div>
         </aside>
         <main className="workbench-center">
-          <div className="stage-heading"><div><div className="panel-kicker">3D SIMULYATSIYA</div><h1>{activeExperiment==='incline'?'Qiya tekislik':activeExperiment==='air-track'?'Havo relsi':activeExperiment==='projectile'?'Burchak ostida otish':activeExperiment==='free-fall'?'Erkin tushish':'Aylanma harakat'}</h1></div><button className="back-topics" onClick={()=>{setSelected(false);setActiveTopic(null);}}>← Mavzular</button></div>
+          <div className="stage-heading"><div><div className="panel-kicker">3D SIMULYATSIYA</div><h1>{activeExperiment==='incline'?'Qiya tekislik':activeExperiment==='air-track'?'Havo relsi':activeExperiment==='projectile'?'Burchak ostida otish':activeExperiment==='free-fall'?'Erkin tushish':'Aylanma harakat'}</h1></div><div className="stage-actions"><span className={'lesson-status '+lessonStatus}>{lessonStatus==='active'?'DARS DAVOM ETMOQDA':lessonStatus==='paused'?'DARS PAUZADA':lessonStatus==='finished'?'DARS YAKUNLANDI':'USTOZ BOSHLASHI KERAK'}</span><button className="lesson-start" onClick={startLesson}>Darsni boshlash</button><button className="lesson-pause" onClick={()=>setLessonStatus('paused')} disabled={lessonStatus!=='active'}>Pauza</button><button className="lesson-finish" onClick={()=>setLessonStatus('finished')} disabled={lessonStatus==='ready'||lessonStatus==='finished'}>Yakunlash</button><button className="lesson-export" onClick={exportLessonReport}>CSV hisobot</button><button className="back-topics" onClick={()=>{setSelected(false);setActiveTopic(null);}}>← Mavzular</button></div></div>
           <div className="workbench-canvas">
             <Canvas shadows={renderQuality!=='low'} dpr={renderQuality==='high'?[1,1.5]:renderQuality==='balanced'?[0.8,1.1]:[0.65,0.85]} gl={{antialias:renderQuality==='high',powerPreference:'high-performance',alpha:false}} performance={{min:0.55,max:1,debounce:250}} camera={{position:[0,5.6,9.6],fov:43}}>
               <PerformanceMonitor onDecline={()=>setRenderQuality('low')} onIncline={()=>setRenderQuality(deviceClass==='mobile'?'balanced':'high')}/>
