@@ -466,23 +466,21 @@ function FreeFallExperiment() {
   const [height,setHeight]=useState(0.72);
   const [elapsed,setElapsed]=useState(0);
   const ball=useRef<THREE.Group>(null);
-  const velocity=useRef(0);
-  const position=useRef(0);
+  const state=useRef<ProjectileState>({x:0,y:0,vx:0,vy:0});
   const accumulator=useRef(0);
   useFrame((_,delta)=>{
     if(!running)return;
     accumulator.current+=Math.min(delta,0.05);
     let steps=0;
     while(accumulator.current>=PHYSICS_DT&&steps<12){
-      velocity.current+=GRAVITY*PHYSICS_DT;
-      position.current+=velocity.current*PHYSICS_DT;
+      state.current=rk4ProjectileStep(state.current,PHYSICS_DT);
       accumulator.current-=PHYSICS_DT;steps++;
-      if(position.current>=height){position.current=height;velocity.current=0;setRunning(false);break;}
+      if(state.current.y>=height){state.current={...state.current,y:height};setRunning(false);break;}
     }
-    if(ball.current)ball.current.position.y=-position.current;
+    if(ball.current)ball.current.position.y=-state.current.y;
     if(steps>0)setElapsed(value=>value+steps*PHYSICS_DT);
   });
-  const reset=()=>{position.current=0;velocity.current=0;accumulator.current=0;if(ball.current)ball.current.position.y=0;setElapsed(0);setRunning(false);};
+  const reset=()=>{state.current={x:0,y:0,vx:0,vy:0};accumulator.current=0;if(ball.current)ball.current.position.y=0;setElapsed(0);setRunning(false);};
   const theoreticalTime=Math.sqrt(2*height/GRAVITY);
   return <group position={[0.48,1.76,0.485]}>
     <group ref={ball}>
