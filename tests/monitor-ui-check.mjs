@@ -99,18 +99,23 @@ try {
         failures.push(`${viewport.name}: ${name} controls remained disabled after teacher started the lesson`);
       } else if (viewport.isMobile) {
         await startButton.click({ force:true });
-        await page.waitForTimeout(700);
+        await page.waitForTimeout(300);
         const pauseButton = page.locator('.monitor-controls button').filter({ hasText: 'Pauza' });
-        if (!(await pauseButton.count())) failures.push(`${viewport.name}: ${name} did not enter running state`);
+        if (!(await pauseButton.count())) {
+          failures.push(`${viewport.name}: ${name} did not enter running state`);
+        } else {
+          await pauseButton.click({ force:true });
+          await page.waitForTimeout(300);
+          const resumeButton = page.locator('.monitor-controls button').filter({ hasText: 'Boshlash' }).first();
+          if (!(await resumeButton.count())) failures.push(`${viewport.name}: ${name} did not pause`);
+          else await resumeButton.click({ force:true });
+        }
         await page.waitForTimeout(3500);
         const resultText = await page.locator('.monitor-results').innerText();
         const timeMatch = resultText.match(/Vaqt\s*(\d+(?:\.\d+)?)\s*s/);
         if (!timeMatch || Number(timeMatch[1]) <= 0.05) failures.push(`${viewport.name}: ${name} did not publish advancing simulation time (${resultText})`);
         const graphPaths = await page.locator('.monitor-analytics svg path').evaluateAll(paths => paths.map(path => path.getAttribute('d') || ''));
         if (!graphPaths.some(path => path.includes('L '))) failures.push(`${viewport.name}: ${name} live graph did not draw a trajectory`);
-        if (await pauseButton.count()) await pauseButton.click({ force:true });
-        await page.waitForTimeout(500);
-        if (!(await page.locator('.monitor-controls button').filter({ hasText: 'Boshlash' }).count())) failures.push(`${viewport.name}: ${name} did not pause`);
         const resetButton = page.locator('.monitor-controls button').filter({ hasText: 'Qayta' }).first();
         if (await resetButton.count()) await resetButton.click({ force:true });
       }
