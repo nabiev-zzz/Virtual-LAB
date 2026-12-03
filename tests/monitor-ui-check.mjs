@@ -1,0 +1,124 @@
+import { chromium } from 'playwright';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const viewports = [
+  { name: 'phone-360x800', width: 360, height: 800, isMobile: true, hasTouch: true },
+  { name: 'desktop-1920x1080', width: 1920, height: 1080, isMobile: false, hasTouch: false },
+];
+const tabNames = ['Qiya tekislik', 'Havo relsi', 'Otish', 'Erkin tushish', 'Aylanish'];
+const diagnostics = [];
+const failures = [];
+
+fs.mkdirSync('artifacts', { recursive: true });
+
+const browser = await chromium.launch({
+  headless: true,
+  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'],
+});
+
+try {
+  for (const viewport of viewports) {
+    const context = await browser.newContext({
+      viewport: { width: viewport.width, height: viewport.height },
+      deviceScaleFactor: 1,
+      isMobile: viewport.isMobile,
+      hasTouch: viewport.hasTouch,
+    });
+    const page = await context.newPage();
+    const pageErrors = [];
+    page.on('pageerror', error => pageErrors.push(error.message));
+
+    await page.goto('http://127.0.0.1:3000', { waitUntil: 'networkidle', timeout: 60000 });
+    await page.locator('.launch-3d').click();
+    await page.locator('#topic-search').fill('Mexanik harakat');
+    await page.locator('.immersive-results .result').click();
+
+    await page.locator('.monitor-tabs').waitFor({ state: 'visible', timeout: 30000 });
+    const foundTabs = await page.locator('.monitor-tabs button').allTextContents();
+    for (const name of tabNames) {
+      if (!foundTabs.some(text => text.includes(name))) failures.push(`${viewport.name}: missing tab ${name}`);
+    }
+
+    const topicSearchVisible = await page.locator('.immersive-controls').isVisible().catch(() => false);
+    if (topicSearchVisible) failures.push(`${viewport.name}: topic picker remains visible after room entry`);
+
+    const lessonPanelInitiallyVisible = await page.locator('.lesson-panel').isVisible().catch(() => false);
+    if (lessonPanelInitiallyVisible) failures.push(`${viewport.name}: digital lesson panel is open by default`);
+    await page.locator('.lesson-toggle').click();
+    if (!(await page.locator('.lesson-panel').isVisible())) failures.push(`${viewport.name}: digital lesson panel did not open`);
+    await page.locator('.lesson-toggle').click();
+
+    for (const name of tabNames) {
+      await page.locator('.monitor-tabs button').filter({ hasText: name }).click();
+      await page.waitForTimeout(350);
+      const visibleControlCount = await page.locator('.monitor-controls').evaluateAll(nodes =>
+        nodes.filter(node => {
+          const style = getComputedStyle(node);
+          const rect = node.getBoundingClientRect();
+          return style.display !== 'none' && style.visibility !== 'hidden' && rect.width > 0 && rect.height > 0;
+        }).length
+      );
+      if (visibleControlCount !== 1) failures.push(`${viewport.name}: ${name} has ${visibleControlCount} visible control panels`);
+      if (!(await page.locator('.monitor-analytics').isVisible())) failures.push(`${viewport.name}: analytics missing for ${name}`);
+    }
+
+    if (!(await page.locator('.monitor-back').isVisible())) failures.push(`${viewport.name}: monitor focus did not show Back control`);
+    if (await page.locator('.move-pad').isVisible().catch(() => false)) failures.push(`${viewport.name}: joystick visible in monitor mode`);
+
+    await page.waitForTimeout(5500);
+    if (await page.locator('.hint').isVisible().catch(() => false)) failures.push(`${viewport.name}: hint did not disappear after five seconds`);
+
+    const boxes = await page.evaluate(() => {
+      const rect = selector => {
+        const el = document.querySelector(selector);
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return { x:r.x, y:r.y, width:r.width, height:r.height, right:r.right, bottom:r.bottom };
+      };
+      const overlap = (a,b) => !!a && !!b && a.x < b.right && a.right > b.x && a.y < b.bottom && a.bottom > b.y;
+      const tabs = rect('.monitor-tabs');
+      const controls = rect('.monitor-controls');
+      const analytics = rect('.monitor-analytics');
+      return {
+        tabs, controls, analytics,
+        tabsControlsOverlap: overlap(tabs,controls),
+        tabsAnalyticsOverlap: overlap(tabs,analytics),
+        controlsAnalyticsOverlap: overlap(controls,analytics),
+        viewport: { width:innerWidth, height:innerHeight },
+        fpsText: document.querySelector('.performance-hud b')?.textContent ?? 'unavailable',
+        joystickVisible: !!document.querySelector('.move-pad') && getComputedStyle(document.querySelector('.move-pad')).display !== 'none',
+      };
+    });
+
+    for (const key of ['tabs','controls','analytics']) {
+      const box = boxes[key];
+      if (!box) failures.push(`${viewport.name}: ${key} not found for layout measurement`);
+      else if (box.x < -1 || box.y < -1 || box.right > viewport.width + 1 || box.bottom > viewport.height + 1) {
+        failures.push(`${viewport.name}: ${key} extends outside viewport: ${JSON.stringify(box)}`);
+      }
+    }
+    if (boxes.controlsAnalyticsOverlap) failures.push(`${viewport.name}: controls overlap analytics`);
+    if (boxes.tabsControlsOverlap || boxes.tabsAnalyticsOverlap) failures.push(`${viewport.name}: tabs overlap monitor content`);
+
+    if (pageErrors.length) failures.push(`${viewport.name}: browser errors: ${pageErrors.join(' | ')}`);
+    await page.screenshot({ path: path.join('artifacts', `monitor-${viewport.name}.png`), fullPage: false });
+    diagnostics.push({ viewport: viewport.name, ...boxes, pageErrors });
+
+    await page.locator('.monitor-back').click();
+    if (await page.locator('.move-pad').isVisible().catch(() => false) === false) {
+      // The joystick can be hidden by mobile CSS only if the viewport itself is too narrow;
+      // this check is diagnostic, not a failure outside monitor mode.
+    }
+    await context.close();
+  }
+} finally {
+  await browser.close();
+  fs.writeFileSync('artifacts/monitor-diagnostics.json', JSON.stringify({ diagnostics, failures }, null, 2));
+}
+
+if (failures.length) {
+  console.error(failures.join('\n'));
+  process.exit(1);
+}
+console.log(JSON.stringify(diagnostics, null, 2));
