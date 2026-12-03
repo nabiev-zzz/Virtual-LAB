@@ -16,8 +16,10 @@ export function inclineAcceleration(velocity: number, p: InclineParameters): num
   const g = p.gravity ?? GRAVITY;
   const normal = Math.cos(p.angleRadians) * g;
   const gravityAlongTrack = Math.sin(p.angleRadians) * g;
+  const maxStaticFriction = p.frictionCoefficient * normal;
+  if (Math.abs(velocity) <= 1e-7 && Math.abs(gravityAlongTrack) <= maxStaticFriction) return 0;
   const frictionDirection = Math.abs(velocity) > 1e-7 ? Math.sign(velocity) : Math.sign(gravityAlongTrack);
-  const kineticFriction = p.frictionCoefficient * normal * frictionDirection;
+  const kineticFriction = maxStaticFriction * frictionDirection;
   const drag = (p.quadraticDrag / Math.max(p.massKg, 0.001)) * velocity * Math.abs(velocity);
   return gravityAlongTrack - kineticFriction - drag;
 }
