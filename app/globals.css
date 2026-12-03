@@ -227,7 +227,7 @@ fieldset:disabled{opacity:.62}
  .monitor-tabs{position:relative;width:440px;display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid #66889a;border-radius:12px;background:rgba(8,20,31,.97);box-shadow:0 8px 24px #0009;font-family:Inter,Arial,sans-serif;pointer-events:auto}
  .monitor-tabs button{flex:1;min-width:0;border:1px solid #476477;border-radius:8px;padding:8px 5px;background:#1b3040;color:#eaf6fb;font:700 12px Inter,Arial,sans-serif;white-space:nowrap;cursor:pointer}
 .monitor-tabs button.active{background:#237b91;border-color:#67d8e7;color:#fff;box-shadow:0 0 0 2px #67d8e733}
- .monitor-tabs button.monitor-back{position:absolute;right:0;top:-42px;flex:0 0 auto;background:#463d79;border-color:#8c80e0}
+ .monitor-tabs button.monitor-back{position:absolute;right:0;top:calc(100% + 6px);flex:0 0 auto;background:#463d79;border-color:#8c80e0}
  .monitor-controls{width:205px!important;padding:8px!important}
 .monitor-controls label,.monitor-controls b,.monitor-controls span{font-size:12px!important}
 .monitor-controls button{font-size:12px!important;padding:7px 8px!important}
@@ -244,7 +244,7 @@ fieldset:disabled{opacity:.62}
 @media(max-width:650px){
  .monitor-tabs{width:calc(100vw - 24px);gap:4px;padding:6px;border-radius:8px}
  .monitor-tabs button{font-size:clamp(9px,2.6vw,12px);padding:9px 4px;white-space:normal;line-height:1.15}
- .monitor-tabs button.monitor-back{position:absolute;right:0;top:-42px;padding:7px 10px}
+ .monitor-tabs button.monitor-back{position:absolute;right:0;top:calc(100% + 4px);padding:7px 10px}
  .lesson-toggle{top:58px;right:10px;padding:7px 9px;font-size:10px}
  .lesson-panel{top:96px;right:8px;width:min(250px,calc(100% - 16px));max-height:calc(100dvh - 112px)}
  .monitor-controls{width:min(205px,calc(50vw - 20px))!important;padding:6px!important}
