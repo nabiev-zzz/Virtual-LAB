@@ -105,14 +105,14 @@ function MicroscopeExperiment({ objective, focus, illumination }: { objective:nu
     if (stage.current) stage.current.position.y = THREE.MathUtils.damp(stage.current.position.y, 0.98 + (focus / 100) * 0.12, 5, delta);
     if (lamp.current) lamp.current.intensity = THREE.MathUtils.damp(lamp.current.intensity, illumination / 100 * 2.4, 5, delta);
   });
-  return <group position={[-1.8,0.88,-1.6]}>
+  return <group position={[-1.8,1.6,-1.6]}>
     <mesh position={[0,-0.72,0]} rotation={[0,0,-0.04]} castShadow><boxGeometry args={[0.9,0.12,0.62]}/><meshStandardMaterial color="#34445a" metalness={0.68} roughness={0.3}/></mesh>
     <mesh position={[0.16,-0.62,-0.02]} rotation={[0,0,-0.12]} castShadow><boxGeometry args={[0.14,1.18,0.15]}/><meshStandardMaterial color="#73849a" metalness={0.82} roughness={0.24}/></mesh>
     <mesh position={[0.1,-0.02,0.02]} rotation={[0,0,-0.12]} castShadow><boxGeometry args={[0.62,0.14,0.16]}/><meshStandardMaterial color="#53657c" metalness={0.8}/></mesh>
     <mesh position={[0.02,0.42,0.02]} rotation={[0,0,-0.12]} castShadow><cylinderGeometry args={[0.13,0.17,0.72,24]}/><meshStandardMaterial color="#52677f" metalness={0.84} roughness={0.22}/></mesh>
     <mesh position={[-0.025,0.81,0.02]} rotation={[0,0,-0.12]}><cylinderGeometry args={[0.18,0.14,0.12,24]}/><meshStandardMaterial color="#1c293b" metalness={0.55}/></mesh>
     <mesh position={[-0.025,0.89,0.02]} rotation={[0,0,-0.12]}><cylinderGeometry args={[0.12,0.12,0.08,24]}/><meshStandardMaterial color="#a9d8f2" metalness={0.25} roughness={0.12} transparent opacity={0.8}/></mesh>
-    <group ref={turret} position={[-0.02,-0.06,0.02]}>
+    <group ref={turret} position={[-0.02,0.42,0.02]}>
       {[0,1,2,3].map((index)=><group key={index} rotation={[0,index*Math.PI/2,0]}>
         <mesh position={[0,-0.23,0.24]} rotation={[0.12,0,0]}><cylinderGeometry args={[0.045,0.065,0.28,16]}/><meshStandardMaterial color="#aab7c7" metalness={0.9} roughness={0.2}/></mesh>
         <mesh position={[0,-0.39,0.24]}><cylinderGeometry args={[0.052,0.052,0.06,16]}/><meshStandardMaterial color="#8ed8f2" emissive="#3c9bbd" emissiveIntensity={0.18}/></mesh>
