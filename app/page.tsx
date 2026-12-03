@@ -440,7 +440,7 @@ function LabRoom() {
     </group>
     {/* Wall clock and laboratory safety information. */}
     <group position={[3.88,2.52,-2.42]} rotation={[0,-Math.PI/2,0]}>
-      <mesh><cylinderGeometry args={[0.28,0.28,0.055,40]}/><meshStandardMaterial color="#263b49" metalness={0.72} roughness={0.24}/></mesh>
+      <mesh rotation={[Math.PI/2,0,0]}><cylinderGeometry args={[0.28,0.28,0.055,40]}/><meshStandardMaterial color="#263b49" metalness={0.72} roughness={0.24}/></mesh>
       <mesh position={[0,0,0.032]}><circleGeometry args={[0.235,40]}/><meshStandardMaterial color="#e8eee9" roughness={0.5}/></mesh>
       <mesh position={[0,0.008,0.047]}><boxGeometry args={[0.012,0.15,0.008]}/><meshStandardMaterial color="#263b49"/></mesh>
       <mesh position={[0.045,-0.025,0.049]} rotation={[0,0,-0.55]}><boxGeometry args={[0.1,0.009,0.008]}/><meshStandardMaterial color="#b54b43"/></mesh>
