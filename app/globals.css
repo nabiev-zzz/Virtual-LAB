@@ -27,3 +27,14 @@
 .simulation-controls button{border:1px solid #ffffff24;border-radius:7px;background:#1a2740;color:#edf2ff;padding:8px 10px;font:inherit;font-size:10px;cursor:pointer;white-space:nowrap}
 .simulation-controls button:hover{background:#303d5d;border-color:#8e7dff}
 @media(max-width:650px){.simulation-controls{top:8px;right:8px;gap:4px;padding:5px}.simulation-controls span{font-size:8px;padding:0 4px}.simulation-controls button{padding:7px 8px;font-size:9px}}
+
+/* Microscope and experiment control refinements */
+.simulation-controls{align-items:flex-start;flex-wrap:wrap;max-width:min(620px,calc(100% - 16px));gap:8px}
+.sim-control-group{display:flex;align-items:center;gap:6px;padding:2px 5px;border-right:1px solid #ffffff1c}
+.sim-control-group:last-child{border-right:0}
+.sim-control-group span{padding:0 5px;color:#a99cff;font-size:8px;font-weight:700;letter-spacing:.8px;white-space:nowrap}
+.simulation-controls select{border:1px solid #ffffff24;border-radius:6px;background:#17243a;color:#edf2ff;padding:6px 5px;font:inherit;font-size:10px}
+.sim-control-group label{display:flex;align-items:center;gap:4px;color:#b7c4d8;font-size:10px}
+.sim-control-group label small{font-size:10px;color:#a99cff}
+.sim-control-group input[type=range]{width:58px;accent-color:#a99cff}
+@media(max-width:650px){.simulation-controls{max-width:calc(100% - 12px);gap:3px}.sim-control-group{gap:4px;padding:2px}.sim-control-group span{font-size:7px;letter-spacing:.3px}.sim-control-group input[type=range]{width:42px}.simulation-controls select{font-size:9px;padding:5px 3px}}
