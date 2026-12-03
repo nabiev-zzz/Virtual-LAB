@@ -6,10 +6,7 @@ import { Environment, Text } from '@react-three/drei';
 import * as THREE from 'three';
 
 const topics = [
-  { id: 'motion', title: 'Mexanik harakat', room: 'Fizika laboratoriyasi' },
-  { id: 'force', title: 'Kuch va Nyuton qonunlari', room: 'Fizika laboratoriyasi' },
-  { id: 'energy', title: 'Energiya va ish', room: 'Fizika laboratoriyasi' },
-  { id: 'electricity', title: 'Elektr toki', room: 'Fizika laboratoriyasi' },
+  { id: 'motion', title: 'Mexanik harakat', room: 'Mexanika laboratoriyasi' },
 ];
 
 function Teacher({ destination, teacherRef, movement, yaw }: { destination: [number, number, number]; teacherRef: { current: THREE.Group | null }; movement: [number, number]; yaw: number }) {
@@ -154,48 +151,160 @@ function MicroscopeExperiment({ objective, focus, illumination }: { objective:nu
   </group>;
 }
 
-function LabRoom({ pendulumRunning, resetToken, microscopeObjective, microscopeFocus, microscopeLight }: { pendulumRunning: boolean; resetToken: number; microscopeObjective:number; microscopeFocus:number; microscopeLight:number }) {
+function LabStool({ position }: { position:[number,number,number] }) {
+  return <group position={position}>
+    <mesh position={[0,0.48,0]} castShadow><cylinderGeometry args={[0.27,0.29,0.09,28]}/><meshStandardMaterial color="#8b6848" roughness={0.62}/></mesh>
+    {[0,1,2,3].map(i=><mesh key={i} position={[Math.cos(i*Math.PI/2)*0.19,0.23,Math.sin(i*Math.PI/2)*0.19]}><cylinderGeometry args={[0.025,0.035,0.44,10]}/><meshStandardMaterial color="#46515c" metalness={0.72}/></mesh>)}
+    <mesh position={[0,0.12,0]}><cylinderGeometry args={[0.21,0.21,0.035,20]}/><meshStandardMaterial color="#46515c" metalness={0.7}/></mesh>
+  </group>;
+}
+
+function MechanicalTableKit() {
+  const steel = <meshStandardMaterial color="#8796a5" metalness={0.78} roughness={0.28}/>;
+  return <group>
+    {/* Inclined plane, wooden track, adjustable support and sliding cart. */}
+    <group position={[-1.55,0.98,-0.02]}>
+      <mesh position={[0,0.035,0]} castShadow><boxGeometry args={[1.45,0.07,0.38]}/><meshStandardMaterial color="#b18b5e" roughness={0.58}/></mesh>
+      <group position={[-0.03,0.13,0]} rotation={[0,0,-0.22]}>
+        <mesh position={[0,0.035,0]} castShadow><boxGeometry args={[1.28,0.055,0.28]}/><meshStandardMaterial color="#c9a879" roughness={0.55}/></mesh>
+        <mesh position={[0,0.075,-0.12]}><boxGeometry args={[1.2,0.018,0.018]}/>{steel}</mesh>
+        <mesh position={[0,0.075,0.12]}><boxGeometry args={[1.2,0.018,0.018]}/>{steel}</mesh>
+        <mesh position={[-0.35,0.14,0]} castShadow><boxGeometry args={[0.24,0.13,0.2]}/><meshStandardMaterial color="#d6a24f" metalness={0.48} roughness={0.3}/></mesh>
+        <mesh position={[-0.35,0.22,0]}><cylinderGeometry args={[0.025,0.025,0.025,16]}/><meshStandardMaterial color="#313b48" metalness={0.7}/></mesh>
+      </group>
+      <mesh position={[0.38,0.09,0]}><boxGeometry args={[0.08,0.18,0.08]}/><meshStandardMaterial color="#596b7b" metalness={0.7}/></mesh>
+      <mesh position={[0.38,0.2,0]}><cylinderGeometry args={[0.13,0.13,0.025,20]}/><meshStandardMaterial color="#d1d9df" metalness={0.8}/></mesh>
+      <Text position={[0,-0.01,0.24]} fontSize={0.075} color="#344354" anchorX="center">QIYA TEKISLIK</Text>
+    </group>
+    {/* One-metre rail, low-friction cart and two optical gates. */}
+    <group position={[0.05,0.98,-0.02]}>
+      <mesh position={[0,0.045,0]} castShadow><boxGeometry args={[1.75,0.09,0.24]}/><meshStandardMaterial color="#53677b" metalness={0.72} roughness={0.28}/></mesh>
+      <mesh position={[0,0.098,0]}><boxGeometry args={[1.65,0.018,0.055]}/><meshStandardMaterial color="#c1ccd3" metalness={0.88}/></mesh>
+      <group position={[-0.23,0.18,0]}>
+        <mesh castShadow><boxGeometry args={[0.3,0.13,0.2]}/><meshStandardMaterial color="#d58c3e" metalness={0.45} roughness={0.32}/></mesh>
+        {[-0.1,0.1].map(x=><mesh key={x} position={[x,-0.08,0]} rotation={[0,0,Math.PI/2]}><cylinderGeometry args={[0.055,0.055,0.035,18]}/><meshStandardMaterial color="#273545" metalness={0.72}/></mesh>)}
+      </group>
+      {[-0.62,0.62].map((x,i)=><group key={x} position={[x,0.1,0]}>
+        <mesh position={[0,0.25,0]}><boxGeometry args={[0.035,0.5,0.18]}/><meshStandardMaterial color="#374b60" metalness={0.7}/></mesh>
+        <mesh position={[0,0.49,0]}><boxGeometry args={[0.12,0.035,0.18]}/><meshStandardMaterial color="#e0a84f" emissive="#d58c35" emissiveIntensity={0.12}/></mesh>
+        <mesh position={[0,0.25,0.095]}><sphereGeometry args={[0.035,12,12]}/><meshStandardMaterial color="#73d7ed" emissive="#36b7d5" emissiveIntensity={0.5}/></mesh>
+      </group>)}
+      <Text position={[0,-0.01,0.2]} fontSize={0.07} color="#344354" anchorX="center">ARAVA VA FOTODATCHIKLAR</Text>
+    </group>
+    {/* Rotating disc with graduated rim. */}
+    <group position={[1.55,1.0,-0.02]}>
+      <mesh position={[0,0.08,0]} castShadow><cylinderGeometry args={[0.43,0.43,0.09,48]}/><meshStandardMaterial color="#64798d" metalness={0.7} roughness={0.3}/></mesh>
+      <mesh position={[0,0.132,0]}><cylinderGeometry args={[0.38,0.38,0.018,48]}/><meshStandardMaterial color="#d8dfe3" metalness={0.55} roughness={0.4}/></mesh>
+      <mesh position={[0,0.15,0]}><cylinderGeometry args={[0.045,0.045,0.025,24]}/><meshStandardMaterial color="#d79b42" metalness={0.78}/></mesh>
+      {Array.from({length:24},(_,i)=><mesh key={i} position={[Math.cos(i*Math.PI/12)*0.34,0.147,Math.sin(i*Math.PI/12)*0.34]}><boxGeometry args={[0.012,0.012,0.045]}/><meshStandardMaterial color="#334454"/></mesh>)}
+      <mesh position={[0.19,0.19,0]}><sphereGeometry args={[0.055,16,16]}/><meshStandardMaterial color="#bd664e" roughness={0.4}/></mesh>
+      <Text position={[0,-0.01,0.48]} fontSize={0.07} color="#344354" anchorX="center">AYLANMA DISKI</Text>
+    </group>
+    {/* Sample bodies: solid sphere, cylinder and ring on a felt tray. */}
+    <group position={[0.35,0.985,0.43]}>
+      <mesh position={[-0.34,0.09,0]} castShadow><sphereGeometry args={[0.09,24,20]}/><meshStandardMaterial color="#c77d42" metalness={0.42} roughness={0.3}/></mesh>
+      <mesh position={[0,0.09,0]} castShadow><cylinderGeometry args={[0.075,0.075,0.18,24]}/><meshStandardMaterial color="#8b9eae" metalness={0.72} roughness={0.26}/></mesh>
+      <mesh position={[0.34,0.09,0]} castShadow><torusGeometry args={[0.095,0.018,12,32]}/><meshStandardMaterial color="#d5b36c" metalness={0.78}/></mesh>
+      <mesh position={[0,0.018,0]}><boxGeometry args={[0.92,0.025,0.32]}/><meshStandardMaterial color="#45645f" roughness={0.9}/></mesh>
+    </group>
+    {/* Ball launcher, tripod, ruler, protractor, stopwatch and scale. */}
+    <group position={[-1.48,0.99,0.43]}>
+      <mesh position={[0,0.15,0]} rotation={[0,0,-0.16]}><cylinderGeometry args={[0.075,0.075,0.55,20]}/><meshStandardMaterial color="#5e7183" metalness={0.78}/></mesh>
+      <mesh position={[0.045,0.31,0]} rotation={[0,0,-0.16]}><cylinderGeometry args={[0.092,0.092,0.08,20]}/><meshStandardMaterial color="#c58c45" metalness={0.7}/></mesh>
+      <mesh position={[0,0.04,0]}><boxGeometry args={[0.42,0.07,0.28]}/><meshStandardMaterial color="#384b60" metalness={0.7}/></mesh>
+      <Text position={[0,-0.015,0.19]} fontSize={0.06} color="#344354" anchorX="center">TO‘P OTGICH</Text>
+    </group>
+    <group position={[1.45,0.99,0.43]}>
+      <mesh position={[0,0.16,0]}><cylinderGeometry args={[0.018,0.018,0.32,12]}/><meshStandardMaterial color="#9aaab7" metalness={0.82}/></mesh>
+      {[-0.13,0.13].map(x=><mesh key={x} position={[x,0.12,0]} rotation={[0,0,x>0?0.6:-0.6]}><cylinderGeometry args={[0.012,0.012,0.3,10]}/><meshStandardMaterial color="#9aaab7" metalness={0.82}/></mesh>)}
+      <mesh position={[0,0.32,0]}><torusGeometry args={[0.18,0.012,8,24,Math.PI]}/><meshStandardMaterial color="#d8b76d" metalness={0.6}/></mesh>
+      <Text position={[0,-0.015,0.2]} fontSize={0.06} color="#344354" anchorX="center">SHTATIV</Text>
+    </group>
+    <group position={[-0.75,0.99,0.49]}>
+      <mesh position={[0,0.025,0]}><boxGeometry args={[0.9,0.025,0.055]}/><meshStandardMaterial color="#e8e2d1" roughness={0.7}/></mesh>
+      {Array.from({length:19},(_,i)=><mesh key={i} position={[-0.42+i*0.047,0.041,0.012]}><boxGeometry args={[0.008,0.008,i%5===0?0.04:0.02]}/><meshStandardMaterial color="#263748"/></mesh>)}
+      <Text position={[0,-0.005,0.09]} fontSize={0.055} color="#344354" anchorX="center">CHIZG‘ICH · 1 m</Text>
+    </group>
+    <group position={[0.05,0.99,0.5]}>
+      <mesh position={[0,0.02,0]}><boxGeometry args={[0.22,0.025,0.18]}/><meshStandardMaterial color="#d9e1e5" metalness={0.3}/></mesh>
+      <mesh position={[0,0.04,0]}><torusGeometry args={[0.075,0.008,8,24,Math.PI]}/><meshStandardMaterial color="#d49c42" metalness={0.65}/></mesh>
+      <Text position={[0,-0.01,0.12]} fontSize={0.05} color="#344354" anchorX="center">TRANSPORTIR</Text>
+    </group>
+    <group position={[0.95,0.99,0.49]}>
+      <mesh position={[0,0.07,0]}><boxGeometry args={[0.2,0.13,0.13]}/><meshStandardMaterial color="#33495d" roughness={0.4}/></mesh>
+      <mesh position={[0,0.142,0.068]}><boxGeometry args={[0.13,0.045,0.008]}/><meshStandardMaterial color="#9ad6d0" emissive="#3e8883" emissiveIntensity={0.18}/></mesh>
+      <Text position={[0,-0.01,0.1]} fontSize={0.05} color="#344354" anchorX="center">SEKUNDOMER</Text>
+    </group>
+    <group position={[1.85,0.99,0.43]}>
+      <mesh position={[0,0.06,0]}><boxGeometry args={[0.3,0.12,0.25]}/><meshStandardMaterial color="#71818d" metalness={0.62}/></mesh>
+      <mesh position={[0,0.13,0]}><boxGeometry args={[0.2,0.018,0.16]}/><meshStandardMaterial color="#dce7e8" roughness={0.3}/></mesh>
+      <Text position={[0,-0.01,0.17]} fontSize={0.055} color="#344354" anchorX="center">TAROZI</Text>
+    </group>
+  </group>;
+}
+
+function LabRoom() {
   return <group position={[-8,0,-5]}>
-    {/* Warm neutral walls, deep teal lower panels and a durable slate floor. */}
-    <mesh position={[0,1.55,-3]}><boxGeometry args={[8,3.1,0.18]}/><meshStandardMaterial color="#d9e2dc" roughness={0.92}/></mesh>
-    <mesh position={[0,0.78,-2.88]}><boxGeometry args={[7.72,1.45,0.035]}/><meshStandardMaterial color="#526e70" roughness={0.86}/></mesh>
-    <mesh position={[-3.9,1.55,0]}><boxGeometry args={[0.18,3.1,6]}/><meshStandardMaterial color="#d2ddd7" roughness={0.9}/></mesh>
-    <mesh position={[3.9,1.55,0]}><boxGeometry args={[0.18,3.1,6]}/><meshStandardMaterial color="#d2ddd7" roughness={0.9}/></mesh>
-    <mesh position={[0,0.02,0]} receiveShadow><boxGeometry args={[7.8,0.08,6]}/><meshStandardMaterial color="#65777a" roughness={0.78}/></mesh>
-    {/* Ceiling and practical light fixtures. */}
-    <mesh position={[0,3.12,0]}><boxGeometry args={[7.8,0.12,5.9]}/><meshStandardMaterial color="#e8ece5" roughness={0.95}/></mesh>
-    {[-2.2,2.2].map(x=><group key={x}>
-      <mesh position={[x,3.035,0]}><boxGeometry args={[0.95,0.035,1.45]}/><meshStandardMaterial color="#f4e8c9" emissive="#f4e8c9" emissiveIntensity={0.22}/></mesh>
-      <pointLight position={[x,2.85,0]} color="#fff0d2" intensity={0.55} distance={5}/>
+    {/* Exact room envelope: 8 m x 6 m x 3.2 m; floor level is y=0. */}
+    <mesh position={[0,-0.06,0]} receiveShadow><boxGeometry args={[8,0.12,6]}/><meshStandardMaterial color="#68777a" roughness={0.82}/></mesh>
+    <mesh position={[0,3.16,0]}><boxGeometry args={[8,0.08,6]}/><meshStandardMaterial color="#e9ece5" roughness={0.92}/></mesh>
+    <mesh position={[0,1.6,-2.98]} receiveShadow><boxGeometry args={[8,3.2,0.08]}/><meshStandardMaterial color="#dce3dc" roughness={0.9}/></mesh>
+    <mesh position={[0,0.66,-2.92]}><boxGeometry args={[7.9,1.28,0.035]}/><meshStandardMaterial color="#536e6d" roughness={0.86}/></mesh>
+    <mesh position={[-3.98,1.6,0]}><boxGeometry args={[0.08,3.2,6]}/><meshStandardMaterial color="#dce3dc" roughness={0.9}/></mesh>
+    <mesh position={[3.98,1.6,0]}><boxGeometry args={[0.08,3.2,6]}/><meshStandardMaterial color="#dce3dc" roughness={0.9}/></mesh>
+    {/* Left-wall daylight windows, with frame, sill and mullions. */}
+    <group position={[-3.91,2.05,-0.25]} rotation={[0,Math.PI/2,0]}>
+      <mesh><boxGeometry args={[2.5,1.25,0.045]}/><meshStandardMaterial color="#9fc9d2" roughness={0.2} metalness={0.12} transparent opacity={0.78}/></mesh>
+      <mesh position={[0,0,-0.035]}><boxGeometry args={[2.62,1.37,0.06]}/><meshStandardMaterial color="#f0eee3" roughness={0.52}/></mesh>
+      <mesh position={[0,0,0.045]}><boxGeometry args={[0.035,1.28,0.025]}/><meshStandardMaterial color="#617a7a" metalness={0.45}/></mesh>
+      <mesh position={[0,0,0.045]}><boxGeometry args={[2.55,0.035,0.025]}/><meshStandardMaterial color="#617a7a" metalness={0.45}/></mesh>
+      <mesh position={[0,0.68,0.08]}><boxGeometry args={[2.72,0.08,0.18]}/><meshStandardMaterial color="#8b9a98" roughness={0.6}/></mesh>
+    </group>
+    {/* Front teaching board and legible mechanics formula panel. */}
+    <mesh position={[0,2.05,-2.88]}><boxGeometry args={[3.1,1.45,0.045]}/><meshStandardMaterial color="#203e3d" roughness={0.82}/></mesh>
+    <mesh position={[0,2.81,-2.84]}><boxGeometry args={[3.2,0.06,0.08]}/><meshStandardMaterial color="#bd9556" metalness={0.45}/></mesh>
+    <Text position={[0,2.5,-2.84]} fontSize={0.17} color="#f2e9cc" anchorX="center">MEXANIK HARAKAT</Text>
+    <Text position={[0,2.19,-2.84]} fontSize={0.12} color="#d8e8dc" anchorX="center">s = v · t     v = v₀ + a · t</Text>
+    <Text position={[0,1.91,-2.84]} fontSize={0.12} color="#d8e8dc" anchorX="center">s = v₀t + at² / 2</Text>
+    <Text position={[0,1.63,-2.84]} fontSize={0.105} color="#d8e8dc" anchorX="center">g = 9,81 m/s²</Text>
+    {/* Main 4.6 m workbench, 0.90 m high, with steel legs and timber top. */}
+    <group position={[0,0,0.05]}>
+      <mesh position={[0,0.9,0]} castShadow receiveShadow><boxGeometry args={[4.6,0.12,1.28]}/><meshStandardMaterial color="#a98257" roughness={0.48}/></mesh>
+      {[-2.12,2.12].map(x=>[-0.52,0.52].map(z=><mesh key={x+":"+z} position={[x,0.43,z]} castShadow><boxGeometry args={[0.09,0.86,0.09]}/><meshStandardMaterial color="#465766" metalness={0.75} roughness={0.3}/></mesh>))}
+      <mesh position={[0,0.24,0]}><boxGeometry args={[4.25,0.07,1.05]}/><meshStandardMaterial color="#465766" metalness={0.68}/></mesh>
+      <mesh position={[0,0.84,0.64]}><boxGeometry args={[4.5,0.025,0.035]}/><meshStandardMaterial color="#d4b77e" metalness={0.25}/></mesh>
+    </group>
+    <LabStool position={[-1.65,0,1.28]}/>
+    <LabStool position={[0,0,1.28]}/>
+    <LabStool position={[1.65,0,1.28]}/>
+    <MechanicalTableKit/>
+    {/* Right wall instrument cabinet with glass doors and shelves. */}
+    <group position={[3.48,0,-0.95]}>
+      <mesh position={[0,1.0,0]} castShadow><boxGeometry args={[0.82,2.0,2.25]}/><meshStandardMaterial color="#345454" roughness={0.58}/></mesh>
+      <mesh position={[-0.42,1.0,0]}><boxGeometry args={[0.025,1.76,2.05]}/><meshStandardMaterial color="#a9cbd0" transparent opacity={0.28} roughness={0.22}/></mesh>
+      {[-0.55,0,0.55].map(z=><mesh key={z} position={[-0.44,1.0,z]}><boxGeometry args={[0.035,1.82,0.025]}/><meshStandardMaterial color="#c5d4d0" metalness={0.35}/></mesh>)}
+      {[0.42,0.92,1.42].map(y=><mesh key={y} position={[-0.02,y,0]}><boxGeometry args={[0.72,0.035,2.12]}/><meshStandardMaterial color="#b4a080" roughness={0.6}/></mesh>)}
+      <mesh position={[-0.46,1.0,0.96]}><sphereGeometry args={[0.035,12,12]}/><meshStandardMaterial color="#d8b46d" metalness={0.8}/></mesh>
+    </group>
+    {/* Safety corner: extinguisher and first-aid cabinet. */}
+    <group position={[3.35,0,2.2]}>
+      <mesh position={[0,0.42,0]} castShadow><cylinderGeometry args={[0.13,0.15,0.78,24]}/><meshStandardMaterial color="#bd3f36" metalness={0.18} roughness={0.4}/></mesh>
+      <mesh position={[0,0.84,0]}><cylinderGeometry args={[0.045,0.045,0.08,16]}/><meshStandardMaterial color="#252f38" metalness={0.6}/></mesh>
+      <mesh position={[0.1,0.72,0]}><torusGeometry args={[0.09,0.018,8,16,Math.PI]}/><meshStandardMaterial color="#303c46" metalness={0.7}/></mesh>
+      <mesh position={[-0.3,1.35,-0.05]}><boxGeometry args={[0.42,0.48,0.12]}/><meshStandardMaterial color="#e7e9e4" roughness={0.6}/></mesh>
+      <mesh position={[-0.3,1.35,0.02]}><boxGeometry args={[0.28,0.34,0.025]}/><meshStandardMaterial color="#f7f5e9"/></mesh>
+      <mesh position={[-0.3,1.35,0.04]}><boxGeometry args={[0.07,0.24,0.015]}/><meshStandardMaterial color="#bf4640"/></mesh>
+      <mesh position={[-0.3,1.35,0.04]}><boxGeometry args={[0.24,0.07,0.015]}/><meshStandardMaterial color="#bf4640"/></mesh>
+      <Text position={[-0.3,1.08,0.05]} fontSize={0.065} color="#f4eee1" anchorX="center">APTECHKA</Text>
+      <Text position={[0,0.96,0.12]} fontSize={0.065} color="#f4eee1" anchorX="center">O‘T O‘CHIRGICH</Text>
+    </group>
+    {/* Ceiling luminaires and soft daylight fill. */}
+    {[-2,0,2].map(x=><group key={x}>
+      <mesh position={[x,3.09,-0.35]}><boxGeometry args={[0.85,0.045,1.15]}/><meshStandardMaterial color="#f7f0d9" emissive="#fff0c9" emissiveIntensity={0.25}/></mesh>
+      <pointLight position={[x,2.95,-0.35]} color="#fff1d6" intensity={0.48} distance={5}/>
     </group>)}
-    {/* Storage cabinets and glass-front equipment cupboards on the side walls. */}
-    {[-1.85,0.15,2.05].map((z,i)=><group key={z} position={[-3.48,0,z]}>
-      <mesh position={[0,0.58,0]} castShadow><boxGeometry args={[0.62,1.16,1.55]}/><meshStandardMaterial color={i===1?"#34585a":"#405f60"} roughness={0.58}/></mesh>
-      <mesh position={[0.322,0.62,0]}><boxGeometry args={[0.018,0.92,1.34]}/><meshStandardMaterial color="#9db7ad" metalness={0.18} roughness={0.32}/></mesh>
-      {[-0.42,0.42].map(d=><mesh key={d} position={[0.34,0.62,d]}><boxGeometry args={[0.025,0.86,0.018]}/><meshStandardMaterial color="#d2ded4" metalness={0.35}/></mesh>)}
-      <mesh position={[0.36,0.58,0.59]}><sphereGeometry args={[0.035,12,12]}/><meshStandardMaterial color="#c99b55" metalness={0.75}/></mesh>
-      <mesh position={[0,1.19,0]}><boxGeometry args={[0.7,0.07,1.62]}/><meshStandardMaterial color="#293f43" roughness={0.55}/></mesh>
-    </group>)}
-    {/* High windows with restrained daylight on the opposite wall. */}
-    {[-1.75,0.25,2.1].map(z=><group key={z} position={[3.79,2.05,z]}>
-      <mesh><boxGeometry args={[0.035,1.25,1.45]}/><meshStandardMaterial color="#a9c8c5" roughness={0.28} metalness={0.12}/></mesh>
-      <mesh position={[-0.025,0,0]}><boxGeometry args={[0.025,1.34,1.54]}/><meshStandardMaterial color="#f0eee2" roughness={0.55}/></mesh>
-      <mesh position={[-0.045,0,0]}><boxGeometry args={[0.035,0.045,1.48]}/><meshStandardMaterial color="#607b78" metalness={0.45}/></mesh>
-      <mesh position={[-0.045,0,0]}><boxGeometry args={[0.035,1.28,0.045]}/><meshStandardMaterial color="#607b78" metalness={0.45}/></mesh>
-    </group>)}
-    {/* Teaching board and labeled wall panel. */}
-    <mesh position={[0,1.92,-2.82]}><boxGeometry args={[2.35,1.02,0.07]}/><meshStandardMaterial color="#244447" roughness={0.72}/></mesh>
-    <mesh position={[0,2.48,-2.78]}><boxGeometry args={[2.48,0.07,0.1]}/><meshStandardMaterial color="#bd9556" metalness={0.42}/></mesh>
-    <Text position={[0,2.02,-2.77]} fontSize={0.2} color="#e7e4cf" anchorX="center">FIZIKA LABORATORIYASI</Text>
-    <Text position={[0,1.72,-2.77]} fontSize={0.085} color="#b9d1c6" anchorX="center">TAJRIBA · KUZATISH · O‘LCHASH</Text>
-    {/* Work benches with matching steel frames. */}
-    <Bench position={[-1.8,0,-1.6]} color="#9b8b70"/>
-    <Bench position={[1.8,0,-1.6]} color="#9b8b70"/>
-    <mesh position={[-1.8,1.18,-1.6]}><cylinderGeometry args={[0.16,0.2,0.42,24]}/><meshStandardMaterial color="#79a9a1" transparent opacity={0.82} roughness={0.2}/></mesh>
-    <mesh position={[1.8,1.18,-1.6]}><cylinderGeometry args={[0.13,0.17,0.36,24]}/><meshStandardMaterial color="#c18d52" transparent opacity={0.82}/></mesh>
-    <mesh position={[0,1.18,-1.4]}><boxGeometry args={[0.65,0.42,0.45]}/><meshStandardMaterial color="#344c50" metalness={0.32} roughness={0.55}/></mesh>
-    <PendulumExperiment running={pendulumRunning} resetToken={resetToken}/>
-    <MicroscopeExperiment objective={microscopeObjective} focus={microscopeFocus} illumination={microscopeLight}/>
+    <pointLight position={[-3.4,2.2,-0.2]} color="#c6e9ff" intensity={0.45} distance={5}/>
+    <Text position={[0,0.15,2.82]} rotation={[0,Math.PI,0]} fontSize={0.12} color="#e4e8df" anchorX="center">MEXANIKA LABORATORIYASI · 8 m × 6 m</Text>
   </group>;
 }
 function CameraRig({ teacherRef, yaw }: { teacherRef: { current: THREE.Group | null }; yaw: number }) {
@@ -232,7 +341,7 @@ function CorridorScene({ selected, pendulumRunning, resetToken, microscopeObject
       <mesh position={[0,3.12,z]}><boxGeometry args={[1.2,0.035,0.18]}/><meshStandardMaterial color="#f3d58b" emissive="#f3d58b" emissiveIntensity={0.8}/></mesh>
     </group>)}
     {[-12,-6,0,6,12].map(z=><group key={z}><mesh position={[-2.2,3.05,z]}><boxGeometry args={[1.2,0.045,1.1]}/><meshStandardMaterial color="#fff0c8" emissive="#ffe5ad" emissiveIntensity={0.7}/></mesh><mesh position={[2.2,3.05,z]}><boxGeometry args={[1.2,0.045,1.1]}/><meshStandardMaterial color="#fff0c8" emissive="#ffe5ad" emissiveIntensity={0.7}/></mesh></group>)}
-    <LabRoom pendulumRunning={pendulumRunning} resetToken={resetToken} microscopeObjective={microscopeObjective} microscopeFocus={microscopeFocus} microscopeLight={microscopeLight}/>
+    <LabRoom/>
     <Teacher destination={destination} teacherRef={teacherRef} movement={movement} yaw={yaw}/>
     <CameraRig teacherRef={teacherRef} yaw={yaw}/>
     <Environment preset="warehouse"/>
