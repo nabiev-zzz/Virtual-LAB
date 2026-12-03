@@ -683,8 +683,8 @@ function PhysicsDisplay({ experiment }: { experiment:ExperimentId }) {
   </group>;
 }
 
-function LabRoom({ canControl, activeExperiment, setActiveExperiment, onMonitorClick, onMonitorBack, monitorFocused }: { canControl:boolean; activeExperiment:ExperimentId; setActiveExperiment:(id:ExperimentId)=>void; onMonitorClick:()=>void; onMonitorBack:()=>void; monitorFocused:boolean }) {
-  return <group position={[-8,0,-5]}>
+function LabRoom({ canControl, activeExperiment, setActiveExperiment, onMonitorClick, onMonitorBack, monitorFocused, roomRef }: { canControl:boolean; activeExperiment:ExperimentId; setActiveExperiment:(id:ExperimentId)=>void; onMonitorClick:()=>void; onMonitorBack:()=>void; monitorFocused:boolean; roomRef:{current:THREE.Group|null} }) {
+  return <group ref={roomRef} position={[-8,0,-5]}>
     {/* Exact room envelope: 8 m x 6 m x 3.2 m; floor level is y=0. */}
     <mesh position={[0,-0.06,0]} receiveShadow><boxGeometry args={[8,0.12,6]}/><meshStandardMaterial color="#879395" metalness={0.08} roughness={0.42}/></mesh>
     <mesh position={[0,3.16,0]}><boxGeometry args={[8,0.08,6]}/><meshStandardMaterial color="#e9ece5" roughness={0.82}/></mesh>
@@ -774,28 +774,105 @@ function LabRoom({ canControl, activeExperiment, setActiveExperiment, onMonitorC
     <Text position={[0,0.15,2.82]} rotation={[0,Math.PI,0]} fontSize={0.12} color="#e4e8df" anchorX="center">MEXANIKA LABORATORIYASI · 8 m × 6 m</Text>
   </group>;
 }
-function CameraRig({ teacherRef, yaw, monitorFocused, selected }: { teacherRef: { current: THREE.Group | null }; yaw: number; monitorFocused:boolean; selected:boolean }) {
+function CameraRig({ teacherRef, roomRef, yaw, onYawChange, movement, monitorFocused, selected, cameraZoom, resetToken }: {
+  teacherRef:{current:THREE.Group|null};
+  roomRef:{current:THREE.Group|null};
+  yaw:number;
+  onYawChange:(value:number)=>void;
+  movement:[number,number];
+  monitorFocused:boolean;
+  selected:boolean;
+  cameraZoom:number;
+  resetToken:number;
+}) {
   const { camera, size } = useThree();
+  const roomBounds = useRef<THREE.Box3|null>(null);
+  const roomPosition = useRef<THREE.Vector3|null>(null);
+  const lastResetToken = useRef(-1);
+  const wasSelected = useRef(false);
   useFrame(({ clock }, delta) => {
     const aspect = size.width / Math.max(size.height,1);
     const perspectiveCamera = camera as THREE.PerspectiveCamera;
-    const desiredFov = monitorFocused ? (aspect >= 1 ? 45 : 76) : selected ? (aspect < 1 ? 100 : 58) : 76;
-    const nextFov = THREE.MathUtils.damp(perspectiveCamera.fov,desiredFov,5,delta);
-    if (Math.abs(perspectiveCamera.fov-nextFov)>0.01) { perspectiveCamera.fov=nextFov; perspectiveCamera.updateProjectionMatrix(); }
-    if (monitorFocused) {
-      const monitorDistance = aspect < 1 ? 3.8 : 3.0;
-      const monitorPosition = new THREE.Vector3(-5.78,2.12,-7.88+monitorDistance);
-      const monitorTarget = new THREE.Vector3(-5.78,2.12,-7.88);
-      camera.position.lerp(monitorPosition,1-Math.exp(-delta*5));
-      camera.lookAt(monitorTarget);
+
+    if (selected && roomRef.current) {
+      if (!roomBounds.current) roomBounds.current = new THREE.Box3().setFromObject(roomRef.current);
+      const bounds = roomBounds.current;
+      if (bounds.isEmpty()) return;
+      const monitorTarget = new THREE.Vector3(bounds.max.x - 1.78, bounds.min.y + 2.24, bounds.min.z + 0.10);
+
+      // Re-entering the room or pressing Overview always restores the same safe entry position.
+      if (!wasSelected.current || lastResetToken.current !== resetToken || !roomPosition.current) {
+        const entryPosition = new THREE.Vector3(
+          bounds.min.x + 0.35,
+          THREE.MathUtils.clamp(1.8, bounds.min.y + 0.42, bounds.max.y - 0.30),
+          bounds.max.z - 0.35
+        );
+        roomPosition.current = entryPosition;
+        const toMonitor = monitorTarget.clone().sub(entryPosition);
+        const initialYaw = Math.atan2(-toMonitor.x, -toMonitor.z);
+        onYawChange(initialYaw);
+        camera.position.copy(entryPosition);
+        lastResetToken.current = resetToken;
+      }
+      wasSelected.current = true;
+
+      const safeMinX = bounds.min.x + 0.30;
+      const safeMaxX = bounds.max.x - 0.30;
+      const safeMinZ = bounds.min.z + 0.30;
+      const safeMaxZ = bounds.max.z - 0.30;
+      const safeMinY = bounds.min.y + 0.42;
+      const safeMaxY = bounds.max.y - 0.30;
+
+      if (!monitorFocused && Math.hypot(movement[0], movement[1]) > 0.01) {
+        const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+        const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+        const direction = forward.multiplyScalar(movement[1]).add(right.multiplyScalar(movement[0])).normalize();
+        const next = roomPosition.current!.clone().addScaledVector(direction, 2.1 * Math.min(delta, 0.05));
+        // Clamp the camera centre inside the measured room envelope, keeping a 30 cm wall clearance.
+        next.x = THREE.MathUtils.clamp(next.x, safeMinX, safeMaxX);
+        next.z = THREE.MathUtils.clamp(next.z, safeMinZ, safeMaxZ);
+        next.y = THREE.MathUtils.clamp(next.y, safeMinY, safeMaxY);
+        roomPosition.current = next;
+      }
+
+      if (monitorFocused) {
+        const monitorPosition = new THREE.Vector3(
+          monitorTarget.x,
+          THREE.MathUtils.clamp(monitorTarget.y, safeMinY, safeMaxY),
+          THREE.MathUtils.clamp(monitorTarget.z + (aspect < 1 ? 3.8 : 3.2), safeMinZ, safeMaxZ)
+        );
+        const monitorFov = aspect < 1 ? 76 : 45;
+        if (Math.abs(perspectiveCamera.fov - monitorFov) > 0.01) {
+          perspectiveCamera.fov = monitorFov;
+          perspectiveCamera.updateProjectionMatrix();
+        }
+        camera.position.lerp(monitorPosition, 1 - Math.exp(-delta * 6));
+        camera.lookAt(monitorTarget);
+      } else {
+        // Portrait needs a wide vertical FOV; landscape uses a tighter FOV so the room fills the frame.
+        const baseFov = aspect < 1 ? 96 : 42;
+        const desiredFov = THREE.MathUtils.clamp(baseFov / cameraZoom, 42, 108);
+        const nextFov = THREE.MathUtils.damp(perspectiveCamera.fov, desiredFov, 6, delta);
+        if (Math.abs(perspectiveCamera.fov - nextFov) > 0.01) {
+          perspectiveCamera.fov = nextFov;
+          perspectiveCamera.updateProjectionMatrix();
+        }
+        camera.position.lerp(roomPosition.current!, 1 - Math.exp(-delta * 8));
+        const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+        const lookTarget = camera.position.clone().addScaledVector(forward, 8).add(new THREE.Vector3(0, 0.30, 0));
+        camera.lookAt(lookTarget);
+      }
       return;
     }
-    if (selected) {
-      const overviewPosition = new THREE.Vector3(-8, aspect < 1 ? 6.8 : 5.2, aspect < 1 ? 5.8 : 2.4);
-      const overviewTarget = new THREE.Vector3(-8, 1.05, -5.1);
-      camera.position.lerp(overviewPosition, 1 - Math.exp(-delta * 3.8));
-      camera.lookAt(overviewTarget);
-      return;
+
+    if (!selected) {
+      wasSelected.current = false;
+      roomPosition.current = null;
+      roomBounds.current = null;
+    }
+    if (Math.abs(perspectiveCamera.fov - 76) > 0.01) {
+      perspectiveCamera.fov = 76;
+      perspectiveCamera.updateProjectionMatrix();
     }
     const teacher = teacherRef.current;
     if (!teacher) return;
@@ -810,9 +887,10 @@ function CameraRig({ teacherRef, yaw, monitorFocused, selected }: { teacherRef: 
   return null;
 }
 
-function CorridorScene({ selected, pendulumRunning, resetToken, microscopeObjective, microscopeFocus, microscopeLight, movement, yaw, renderQuality, canControl, activeExperiment, setActiveExperiment, monitorFocused, onMonitorClick, onMonitorBack }: { selected:boolean; pendulumRunning:boolean; resetToken:number; microscopeObjective:number; microscopeFocus:number; microscopeLight:number; movement:[number,number]; yaw:number; renderQuality:'high'|'balanced'|'low'; canControl:boolean; activeExperiment:ExperimentId; setActiveExperiment:(id:ExperimentId)=>void; monitorFocused:boolean; onMonitorClick:()=>void; onMonitorBack:()=>void }) {
+function CorridorScene({ selected, pendulumRunning, resetToken, microscopeObjective, microscopeFocus, microscopeLight, movement, yaw, onYawChange, cameraZoom, cameraResetToken, renderQuality, canControl, activeExperiment, setActiveExperiment, monitorFocused, onMonitorClick, onMonitorBack }: { selected:boolean; pendulumRunning:boolean; resetToken:number; microscopeObjective:number; microscopeFocus:number; microscopeLight:number; movement:[number,number]; yaw:number; onYawChange:(value:number)=>void; cameraZoom:number; cameraResetToken:number; renderQuality:'high'|'balanced'|'low'; canControl:boolean; activeExperiment:ExperimentId; setActiveExperiment:(id:ExperimentId)=>void; monitorFocused:boolean; onMonitorClick:()=>void; onMonitorBack:()=>void }) {
   const destination:[number,number,number] = selected ? [-5.5,0,-3] : [0,0,10];
   const teacherRef = useRef<THREE.Group>(null);
+  const roomRef = useRef<THREE.Group>(null);
   return <>
     <color attach="background" args={['#101827']}/>
     <fog attach="fog" args={['#101827',18,42]}/>
@@ -835,10 +913,10 @@ function CorridorScene({ selected, pendulumRunning, resetToken, microscopeObject
       <mesh position={[0,3.12,z]}><boxGeometry args={[1.2,0.035,0.18]}/><meshStandardMaterial color="#f3d58b" emissive="#f3d58b" emissiveIntensity={0.8}/></mesh>
     </group>)}
     {[-12,-6,0,6,12].map(z=><group key={z}><mesh position={[-2.2,3.05,z]}><boxGeometry args={[1.2,0.045,1.1]}/><meshStandardMaterial color="#fff0c8" emissive="#ffe5ad" emissiveIntensity={0.7}/></mesh><mesh position={[2.2,3.05,z]}><boxGeometry args={[1.2,0.045,1.1]}/><meshStandardMaterial color="#fff0c8" emissive="#ffe5ad" emissiveIntensity={0.7}/></mesh></group>)}
-    <LabRoom canControl={canControl} activeExperiment={activeExperiment} setActiveExperiment={setActiveExperiment} onMonitorClick={onMonitorClick} onMonitorBack={onMonitorBack} monitorFocused={monitorFocused}/>
+    <LabRoom canControl={canControl} activeExperiment={activeExperiment} setActiveExperiment={setActiveExperiment} onMonitorClick={onMonitorClick} onMonitorBack={onMonitorBack} monitorFocused={monitorFocused} roomRef={roomRef}/>
     {renderQuality !== 'low' && <ContactShadows position={[-8,0.012,-5]} opacity={0.28} scale={8.5} blur={2.4} far={4.5} resolution={renderQuality === 'high' ? 256 : 128}/>}
     <Teacher destination={destination} teacherRef={teacherRef} movement={movement} yaw={yaw}/>
-    <CameraRig teacherRef={teacherRef} yaw={yaw} monitorFocused={monitorFocused} selected={selected}/>
+    <CameraRig teacherRef={teacherRef} roomRef={roomRef} yaw={yaw} onYawChange={onYawChange} movement={movement} monitorFocused={monitorFocused} selected={selected} cameraZoom={cameraZoom} resetToken={cameraResetToken}/>
     <Environment preset="warehouse"/>
   </>;
 }
@@ -874,6 +952,8 @@ export default function Home() {
   const [microscopeLight,setMicroscopeLight] = useState(65);
   const [movement,setMovement] = useState<[number,number]>([0,0]);
   const [yaw,setYaw] = useState(0);
+  const [cameraZoom,setCameraZoom] = useState(1);
+  const [cameraResetToken,setCameraResetToken] = useState(0);
   const [renderQuality,setRenderQuality] = useState<'high'|'balanced'|'low'>('balanced');
   const [deviceClass,setDeviceClass] = useState<'mobile'|'desktop'>('desktop');
   const [fps,setFps] = useState(0);
@@ -923,7 +1003,7 @@ export default function Home() {
     const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
     const link=document.createElement('a'); link.href=url; link.download='virtual-lab-tajriba-hisoboti.csv'; document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
   }
-  function chooseTopic(topic:typeof topics[number]) { setActiveTopic(topic); setSelected(true); setQuery(""); }
+  function chooseTopic(topic:typeof topics[number]) { setActiveTopic(topic); setSelected(true); setMonitorFocused(false); setMovement([0,0]); setCameraZoom(1); setQuery(""); }
   return <>
     <main className="shell">
       <header className="topbar"><div className="brand"><span className="brand-mark">V</span><span>VIRTUAL <b>LAB</b></span></div><span className="status"><i/> 3D MUHIT TAYYOR</span></header>
@@ -933,12 +1013,12 @@ export default function Home() {
       <footer><span>VIRTUAL LAB · INTERACTIVE SCIENCE</span><span>TAJRIBALAR O‘QITUVCHI NAZORATIDA</span></footer>
     </main>
     {immersive && <section className="immersive" role="dialog" aria-modal="true" aria-label="3D virtual laboratoriya">
-      <header className="immersive-top"><div className="brand"><span className="brand-mark">V</span><span>VIRTUAL <b>LAB</b></span></div><div className="immersive-heading"><b>3D MAVZULAR LABORATORIYASI</b><small>Mavzuni tanlang — ustoz laboratoriyaga yo‘l oladi</small></div><button className="exit-3d" onClick={()=>setImmersive(false)} aria-label="Asosiy saytga qaytish">✕ <span>Saytga qaytish</span></button></header>
+      <header className="immersive-top"><div className="brand"><span className="brand-mark">V</span><span>VIRTUAL <b>LAB</b></span></div><div className="immersive-heading"><b>3D MAVZULAR LABORATORIYASI</b><small>Mavzuni tanlang — ustoz laboratoriyaga yo‘l oladi</small></div><button className="exit-3d" onClick={()=>{setImmersive(false);setSelected(false);setMonitorFocused(false);setMovement([0,0]);}} aria-label="Asosiy saytga qaytish">✕ <span>Saytga qaytish</span></button></header>
       {!selected && <div className="immersive-controls">
         <div className="immersive-search"><label htmlFor="topic-search">MAVZUNI TANLANG</label><input id="topic-search" aria-label="Mavzu qidirish" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Masalan: Mexanik harakat..." />{query && <button className="clear" onClick={()=>{setQuery('');setSelected(false);setActiveTopic(null)}}>Tozalash</button>}</div>
         {query && <div className="immersive-results">{filtered.length ? filtered.map(topic=><button key={topic.id} className="result" onClick={()=>chooseTopic(topic)}><span>{topic.title}</span><small>{topic.room} ↗</small></button>) : <div className="no-results">Bu mavzu hozircha topilmadi.</div>}</div>}
       </div>}
-      <div className="immersive-stage" onPointerDown={event=>{ if (monitorFocused || (event.target as HTMLElement).closest('button, input, select, label')) return; dragRef.current={x:event.clientX,y:event.clientY}; }} onPointerMove={event=>{ if(monitorFocused || !dragRef.current) return; const dx=event.clientX-dragRef.current.x; dragRef.current={x:event.clientX,y:event.clientY}; setYaw(value=>value-dx*0.004); }} onPointerUp={()=>{dragRef.current=null;}} onPointerCancel={()=>{dragRef.current=null;}}><div className="viewport-label">BIRINCHI SHAXS · USTOZ KO‘ZI BILAN</div><Canvas
+      <div className="immersive-stage" onWheel={event=>{if(!selected||monitorFocused)return;setCameraZoom(value=>THREE.MathUtils.clamp(value+(event.deltaY<0?0.08:-0.08),0.75,1.5));}} onPointerDown={event=>{ if (monitorFocused || (event.target as HTMLElement).closest('button, input, select, label')) return; dragRef.current={x:event.clientX,y:event.clientY}; }} onPointerMove={event=>{ if(monitorFocused || !dragRef.current) return; const dx=event.clientX-dragRef.current.x; dragRef.current={x:event.clientX,y:event.clientY}; setYaw(value=>value-dx*0.004); }} onPointerUp={()=>{dragRef.current=null;}} onPointerCancel={()=>{dragRef.current=null;}}><div className="viewport-label">BIRINCHI SHAXS · USTOZ KO‘ZI BILAN</div><Canvas
         shadows={renderQuality !== 'low'}
         dpr={renderQuality === 'high' ? [1, 1.5] : renderQuality === 'balanced' ? [0.8, 1.1] : [0.65, 0.85]}
         gl={{ antialias: renderQuality === 'high', powerPreference: 'high-performance', alpha: false }}
@@ -950,8 +1030,8 @@ export default function Home() {
           onIncline={() => setRenderQuality(deviceClass === 'mobile' ? 'balanced' : 'high')}
         />
         <FrameRateMonitor onFpsChange={setFps}/>
-        <CorridorScene selected={selected} pendulumRunning={pendulumRunning} resetToken={pendulumResetToken} microscopeObjective={microscopeObjective} microscopeFocus={microscopeFocus} microscopeLight={microscopeLight} movement={movement} yaw={yaw} renderQuality={renderQuality} canControl={canControl} activeExperiment={activeExperiment} setActiveExperiment={setActiveExperiment} monitorFocused={monitorFocused} onMonitorClick={()=>setMonitorFocused(true)} onMonitorBack={()=>setMonitorFocused(false)}/>
-      </Canvas>{!selected && !monitorFocused && <div className="move-pad" aria-label="Yurish boshqaruvi"><button aria-label="Oldinga yurish" onPointerDown={()=>setMovement([0,1])} onPointerUp={()=>setMovement([0,0])} onPointerLeave={()=>setMovement([0,0])}>▲</button><button aria-label="Chapga yurish" onPointerDown={()=>setMovement([-1,0])} onPointerUp={()=>setMovement([0,0])} onPointerLeave={()=>setMovement([0,0])}>◀</button><button aria-label="Orqaga yurish" onPointerDown={()=>setMovement([0,-1])} onPointerUp={()=>setMovement([0,0])} onPointerLeave={()=>setMovement([0,0])}>▼</button><button aria-label="O‘ngga yurish" onPointerDown={()=>setMovement([1,0])} onPointerUp={()=>setMovement([0,0])} onPointerLeave={()=>setMovement([0,0])}>▶</button></div>}{!monitorFocused && showHint && <div className="hint">Ekranni suring — qarash · joystick — yurish · kompyuterda WASD</div>}<div className="performance-hud"><b>{fps || '--'} FPS</b><span>{renderQuality === 'high' ? 'Yuqori' : renderQuality === 'balanced' ? 'Balansli' : 'Tejamkor'} · {deviceClass === 'mobile' ? 'Telefon' : 'Kompyuter'}</span></div></div>
+        <CorridorScene selected={selected} pendulumRunning={pendulumRunning} resetToken={pendulumResetToken} microscopeObjective={microscopeObjective} microscopeFocus={microscopeFocus} microscopeLight={microscopeLight} movement={movement} yaw={yaw} onYawChange={setYaw} cameraZoom={cameraZoom} cameraResetToken={cameraResetToken} renderQuality={renderQuality} canControl={canControl} activeExperiment={activeExperiment} setActiveExperiment={setActiveExperiment} monitorFocused={monitorFocused} onMonitorClick={()=>{setMovement([0,0]);setMonitorFocused(true);}} onMonitorBack={()=>{setMovement([0,0]);setMonitorFocused(false);}}/>
+      </Canvas>{!monitorFocused && <><div className="camera-controls" aria-label="Kamera boshqaruvi">{selected && <button className="camera-overview" onClick={()=>{setMovement([0,0]);setCameraZoom(1);setMonitorFocused(false);setCameraResetToken(value=>value+1);}}>Umumiy ko‘rinish</button>}<button aria-label="Kattalashtirish" onClick={()=>setCameraZoom(value=>THREE.MathUtils.clamp(value+0.12,0.75,1.5))}>＋</button><button aria-label="Kichraytirish" onClick={()=>setCameraZoom(value=>THREE.MathUtils.clamp(value-0.12,0.75,1.5))}>−</button></div><div className="move-pad" aria-label="Yurish boshqaruvi"><button aria-label="Oldinga yurish" onPointerDown={()=>setMovement([0,1])} onPointerUp={()=>setMovement([0,0])} onPointerLeave={()=>setMovement([0,0])} onPointerCancel={()=>setMovement([0,0])}>▲</button><button aria-label="Chapga yurish" onPointerDown={()=>setMovement([-1,0])} onPointerUp={()=>setMovement([0,0])} onPointerLeave={()=>setMovement([0,0])} onPointerCancel={()=>setMovement([0,0])}>◀</button><button aria-label="Orqaga yurish" onPointerDown={()=>setMovement([0,-1])} onPointerUp={()=>setMovement([0,0])} onPointerLeave={()=>setMovement([0,0])} onPointerCancel={()=>setMovement([0,0])}>▼</button><button aria-label="O‘ngga yurish" onPointerDown={()=>setMovement([1,0])} onPointerUp={()=>setMovement([0,0])} onPointerLeave={()=>setMovement([0,0])} onPointerCancel={()=>setMovement([0,0])}>▶</button></div></>}{!monitorFocused && showHint && <div className="hint">Ekranni suring — qarash · joystick — yurish · + / − — yaqinlashtirish</div>}<div className="performance-hud"><b>{fps || '--'} FPS</b><span>{renderQuality === 'high' ? 'Yuqori' : renderQuality === 'balanced' ? 'Balansli' : 'Tejamkor'} · {deviceClass === 'mobile' ? 'Telefon' : 'Kompyuter'}</span></div></div>
       <div className="immersive-footer"><span>3D TAJRIBA MUHITI</span><span>TAJRIBALAR O‘QITUVCHI NAZORATIDA</span></div>
     </section>}
   </>;

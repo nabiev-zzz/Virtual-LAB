@@ -54,7 +54,13 @@ try {
     if (topicSearchVisible) failures.push(`${viewport.name}: topic picker remains visible after room entry`);
 
     if (await page.locator('.lesson-toggle,.lesson-panel,.teacher-caption').count()) failures.push(`${viewport.name}: separate AI/teacher overlay is still present`);
-    if (await page.locator('.move-pad').isVisible().catch(() => false)) failures.push(`${viewport.name}: joystick should be hidden inside the one-room lab`);
+    if (!(await page.locator('.move-pad').isVisible().catch(() => false))) failures.push(`${viewport.name}: movement joystick is missing inside the room`);
+    if (!(await page.locator('.camera-controls').isVisible().catch(() => false))) failures.push(`${viewport.name}: camera controls are missing inside the room`);
+    if (!(await page.locator('.camera-overview').isVisible().catch(() => false))) failures.push(`${viewport.name}: overview reset button is missing`);
+    await page.locator('.camera-overview').click();
+    await page.locator('.camera-controls button[aria-label="Kattalashtirish"]').click();
+    await page.locator('.camera-controls button[aria-label="Kichraytirish"]').click();
+    await page.waitForTimeout(500);
 
     for (const name of tabNames) {
       const tab = page.locator('.monitor-tabs button').filter({ hasText: name });
@@ -117,7 +123,8 @@ try {
     }
 
     if (!(await page.locator('.monitor-back').isVisible())) failures.push(`${viewport.name}: monitor focus did not show Back control`);
-    if (await page.locator('.move-pad').isVisible().catch(() => false)) failures.push(`${viewport.name}: joystick visible in monitor mode`);
+    if (await page.locator('.move-pad').isVisible().catch(() => false)) failures.push(`${viewport.name}: joystick should be hidden while monitor is focused`);
+    if (await page.locator('.camera-controls').isVisible().catch(() => false)) failures.push(`${viewport.name}: camera controls overlap monitor focus mode`);
 
     await page.waitForTimeout(5500);
     if (await page.locator('.hint').isVisible().catch(() => false)) failures.push(`${viewport.name}: hint did not disappear after five seconds`);
@@ -178,8 +185,27 @@ try {
       return { joystick, fps, joystickFpsOverlap:overlap(joystick,fps) };
     });
     diagnostics[diagnostics.length-1].overlays = overlays;
-    if (await page.locator('.move-pad').isVisible().catch(() => false)) failures.push(`${viewport.name}: joystick appeared inside the lab after leaving monitor mode`);
+    if (!(await page.locator('.move-pad').isVisible().catch(() => false))) failures.push(`${viewport.name}: joystick did not return after leaving monitor mode`);
+    if (!(await page.locator('.camera-overview').isVisible().catch(() => false))) failures.push(`${viewport.name}: overview button did not return after leaving monitor mode`);
     if (overlays.joystickFpsOverlap) failures.push(`${viewport.name}: joystick and FPS overlays overlap`);
+
+    // Leaving and re-entering the 3D room must restore the camera and controls.
+    await page.locator('.exit-3d').click();
+    await page.locator('.launch-3d').waitFor({ state:'visible', timeout:15000 });
+    await page.locator('.launch-3d').click();
+    await page.locator('#topic-search').fill('Mexanik harakat');
+    await page.locator('.immersive-results .result').click();
+    await page.locator('.camera-overview').waitFor({ state:'visible', timeout:30000 });
+    if (!(await page.locator('.move-pad').isVisible())) failures.push(`${viewport.name}: controls missing after leaving and re-entering the lab`);
+
+    // A full page reload must also start from the corridor and allow a clean room entry.
+    await page.reload({ waitUntil:'domcontentloaded' });
+    await page.locator('.launch-3d').waitFor({ state:'visible', timeout:30000 });
+    await page.locator('.launch-3d').click();
+    await page.locator('#topic-search').fill('Mexanik harakat');
+    await page.locator('.immersive-results .result').click();
+    await page.locator('.camera-overview').waitFor({ state:'visible', timeout:30000 });
+    if (!(await page.locator('.move-pad').isVisible())) failures.push(`${viewport.name}: controls missing after full page reload`);
     await context.close();
   }
 } finally {
