@@ -234,8 +234,11 @@ fieldset:disabled{opacity:.62}
 .monitor-controls input[type=range]{height:20px}
  .monitor-analytics{width:205px!important;max-height:220px;overflow:auto;font-size:12px!important;padding:7px!important}
 .monitor-analytics button{font-size:11px!important;padding:6px 8px!important}
-.monitor-analytics svg{height:125px!important}
+ .monitor-analytics svg{height:54px!important}
 .monitor-analytics svg text{font-size:8px!important}
+.monitor-graphs{min-height:92px}
+.monitor-results{font-size:10px!important}
+.monitor-results span,.monitor-results b{font-size:10px!important}
 .lesson-toggle{position:absolute;z-index:13;top:72px;right:16px;border:1px solid #6f68b7;border-radius:9px;background:#171c35;color:#f2efff;padding:9px 13px;font:700 12px Inter,Arial,sans-serif;box-shadow:0 5px 18px #0006;cursor:pointer}
 .lesson-panel{z-index:14;top:116px;right:16px;max-height:min(70dvh,680px);overflow:auto}
 @media(max-width:650px){
@@ -248,8 +251,11 @@ fieldset:disabled{opacity:.62}
  .monitor-controls label,.monitor-controls b,.monitor-controls span{font-size:10px!important}
  .monitor-controls button{font-size:10px!important;padding:6px!important}
  .monitor-analytics{width:min(205px,calc(50vw - 20px))!important;max-height:190px;overflow:auto;padding:6px!important}
- .monitor-analytics svg{height:105px!important}
+ .monitor-analytics svg{height:48px!important}
  .monitor-analytics svg text{font-size:7px!important}
+ .monitor-graphs{min-height:82px}
+ .monitor-results{font-size:9px!important}
+ .monitor-results span,.monitor-results b{font-size:9px!important}
 }
 /* Keep the navigation, joystick, FPS and captions in separate safe areas. */
  .immersive-stage .teacher-caption{left:14px;right:auto;top:14px;bottom:auto;max-width:min(280px,55vw);border:1px solid #ffffff20;background:#0b1220dc;color:#edf2ff;cursor:pointer;text-align:left;font:inherit}
