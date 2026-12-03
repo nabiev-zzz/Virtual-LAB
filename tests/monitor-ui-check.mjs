@@ -54,7 +54,11 @@ try {
     if (topicSearchVisible) failures.push(`${viewport.name}: topic picker remains visible after room entry`);
 
     if (await page.locator('.lesson-toggle,.lesson-panel,.teacher-caption').count()) failures.push(`${viewport.name}: separate AI/teacher overlay is still present`);
-    if (await page.locator('.move-pad').isVisible().catch(() => false)) failures.push(`${viewport.name}: joystick should be hidden inside the one-room lab`);
+    if (!(await page.locator('.move-pad').isVisible().catch(() => false))) failures.push(`${viewport.name}: movement joystick is missing inside the room`);
+    if (!(await page.locator('.camera-controls').isVisible().catch(() => false))) failures.push(`${viewport.name}: camera controls are missing inside the room`);
+    if (!(await page.locator('.camera-overview').isVisible().catch(() => false))) failures.push(`${viewport.name}: overview reset button is missing`);
+    await page.locator('.camera-overview').click();
+    await page.waitForTimeout(500);
 
     for (const name of tabNames) {
       const tab = page.locator('.monitor-tabs button').filter({ hasText: name });
@@ -117,7 +121,8 @@ try {
     }
 
     if (!(await page.locator('.monitor-back').isVisible())) failures.push(`${viewport.name}: monitor focus did not show Back control`);
-    if (await page.locator('.move-pad').isVisible().catch(() => false)) failures.push(`${viewport.name}: joystick visible in monitor mode`);
+    if (await page.locator('.move-pad').isVisible().catch(() => false)) failures.push(`${viewport.name}: joystick should be hidden while monitor is focused`);
+    if (await page.locator('.camera-controls').isVisible().catch(() => false)) failures.push(`${viewport.name}: camera controls overlap monitor focus mode`);
 
     await page.waitForTimeout(5500);
     if (await page.locator('.hint').isVisible().catch(() => false)) failures.push(`${viewport.name}: hint did not disappear after five seconds`);
@@ -178,7 +183,8 @@ try {
       return { joystick, fps, joystickFpsOverlap:overlap(joystick,fps) };
     });
     diagnostics[diagnostics.length-1].overlays = overlays;
-    if (await page.locator('.move-pad').isVisible().catch(() => false)) failures.push(`${viewport.name}: joystick appeared inside the lab after leaving monitor mode`);
+    if (!(await page.locator('.move-pad').isVisible().catch(() => false))) failures.push(`${viewport.name}: joystick did not return after leaving monitor mode`);
+    if (!(await page.locator('.camera-overview').isVisible().catch(() => false))) failures.push(`${viewport.name}: overview button did not return after leaving monitor mode`);
     if (overlays.joystickFpsOverlap) failures.push(`${viewport.name}: joystick and FPS overlays overlap`);
     await context.close();
   }
