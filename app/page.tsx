@@ -23,6 +23,7 @@ function Teacher({ destination, teacherRef }: { destination: [number, number, nu
     if (!ref.current) return;
     const distance = ref.current.position.distanceTo(target);
     const walking = distance > 0.14;
+    ref.current.userData.walking = walking;
     ref.current.position.lerp(target, 1 - Math.exp(-delta * 2.2));
     ref.current.position.y = 0.03 + Math.sin(clock.elapsedTime * 3.2) * 0.025;
     if (walking) { const dx = target.x - ref.current.position.x; const dz = target.z - ref.current.position.z; const desiredYaw = Math.atan2(-dx, -dz); ref.current.rotation.y = THREE.MathUtils.lerp(ref.current.rotation.y, desiredYaw, 1 - Math.exp(-delta * 5)); }
@@ -32,7 +33,7 @@ function Teacher({ destination, teacherRef }: { destination: [number, number, nu
     if (leftLeg.current) leftLeg.current.rotation.x = -gait;
     if (rightLeg.current) rightLeg.current.rotation.x = gait;
   });
-  return <group ref={ref} position={[0, 0, 10]}>
+  return <group ref={ref} position={[0, 0, 10]} visible={false}>
     <mesh position={[0, 1.42, 0]} castShadow><sphereGeometry args={[0.22, 24, 24]} /><meshStandardMaterial color="#d6a77f" roughness={0.7}/></mesh>
     <mesh position={[0, 1.68, 0]} castShadow><sphereGeometry args={[0.225, 24, 16]} /><meshStandardMaterial color="#26344b" roughness={0.85}/></mesh>
     <mesh position={[0, 0.91, 0]} castShadow><capsuleGeometry args={[0.25, 0.58, 5, 12]} /><meshStandardMaterial color="#5141a5" roughness={0.65}/></mesh>
@@ -156,7 +157,7 @@ function CameraRig({ teacherRef }: { teacherRef: { current: THREE.Group | null }
     const teacher = teacherRef.current;
     if (!teacher) return;
     const forward = new THREE.Vector3(0, 0, -1).applyEuler(teacher.rotation).setY(0).normalize();
-    const walking = Math.abs(Math.sin(clock.elapsedTime * 7.5));
+    const walking = teacher.userData.walking ? Math.abs(Math.sin(clock.elapsedTime * 7.5)) : 0;
     const headBob = walking * 0.018;
     const eyePosition = teacher.position.clone().add(new THREE.Vector3(0, 1.62 + headBob, 0));
     const lookTarget = eyePosition.clone().addScaledVector(forward, 5).add(new THREE.Vector3(0, -0.06, 0));
