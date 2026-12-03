@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Environment, Html, PerformanceMonitor, Text } from '@react-three/drei';
 import * as THREE from 'three';
@@ -12,114 +12,6 @@ const topics = [
   { id: 'motion', title: 'Mexanik harakat', room: 'Mexanika laboratoriyasi' },
 ];
 
-function isWalkablePosition(x: number, z: number) {
-  const inCorridor = x >= -3.72 && x <= 3.72 && z >= -18.7 && z <= 14.7;
-  const inDoorway = x >= -4.72 && x <= -3.28 && z >= -3.96 && z <= -2.04;
-  const inLab = x >= -11.68 && x <= -4.32 && z >= -7.68 && z <= -2.32;
-  if (!inCorridor && !inDoorway && !inLab) return false;
-  if (inLab) {
-    const stationBenches = [[-10,-6.15],[-8,-6.15],[-10,-3.85],[-6.2,-3.85]] as const;
-    const onBench = stationBenches.some(([cx,cz]) => Math.abs(x-cx)<0.92 && Math.abs(z-cz)<0.83);
-    const cabinet = x > -4.99 && x < -4.05 && z > -7.16 && z < -4.74;
-    const safetyCorner = x > -4.96 && x < -4.36 && z > -7.62 && z < -7.02;
-    if (onBench || cabinet || safetyCorner) return false;
-  }
-  return true;
-}
-
-function PendulumExperiment({ running, resetToken }: { running: boolean; resetToken: number }) {
-  const pivot = useRef<THREE.Group>(null);
-  const angle = useRef(0.48);
-  const angularVelocity = useRef(0);
-  const previousReset = useRef(resetToken);
-  const length = 0.94;
-  const gravity = 9.81;
-  useFrame((_, delta) => {
-    if (previousReset.current !== resetToken) {
-      angle.current = 0.48;
-      angularVelocity.current = 0;
-      previousReset.current = resetToken;
-    }
-    if (running) {
-      // Nonlinear ideal-pendulum equation: theta'' = -(g/L) sin(theta).
-      // Small fixed substeps keep the numerical integration stable on mobile.
-      const steps = Math.max(1, Math.ceil(Math.min(delta, 0.05) / 0.008));
-      const dt = Math.min(delta, 0.05) / steps;
-      for (let i = 0; i < steps; i++) {
-        const acceleration = -(gravity / length) * Math.sin(angle.current);
-        angularVelocity.current += acceleration * dt;
-        angle.current += angularVelocity.current * dt;
-      }
-    }
-    if (pivot.current) pivot.current.rotation.z = angle.current;
-  });
-  const smallAnglePeriod = 2 * Math.PI * Math.sqrt(length / gravity);
-  return <group position={[1.8,1.92,-1.6]}>
-    <mesh position={[0,0.02,0]}><boxGeometry args={[0.9,0.07,0.08]}/><meshStandardMaterial color="#344d59" metalness={0.72} roughness={0.3}/></mesh>
-    <mesh position={[-0.39,-0.36,0]}><boxGeometry args={[0.055,0.72,0.07]}/><meshStandardMaterial color="#344d59" metalness={0.72}/></mesh>
-    <mesh position={[0.39,-0.36,0]}><boxGeometry args={[0.055,0.72,0.07]}/><meshStandardMaterial color="#344d59" metalness={0.72}/></mesh>
-    <group ref={pivot}>
-      <mesh position={[0,-length/2,0]}><cylinderGeometry args={[0.014,0.014,length,12]}/><meshStandardMaterial color="#d7e0df" metalness={0.85} roughness={0.25}/></mesh>
-      <mesh position={[0,-length,0]} castShadow><sphereGeometry args={[0.14,24,20]}/><meshStandardMaterial color="#c58b42" metalness={0.78} roughness={0.24}/></mesh>
-    </group>
-    <mesh position={[0,-0.02,0.055]}><torusGeometry args={[0.055,0.012,8,24]}/><meshStandardMaterial color="#a6b9b8" metalness={0.8}/></mesh>
-    <Text position={[0.62,-0.22,0]} fontSize={0.105} color="#f0d7a4" anchorX="left">MAYATNIK</Text>
-    <Text position={[0.62,-0.39,0]} fontSize={0.075} color="#d4dfdc" anchorX="left">T₀ ≈ {smallAnglePeriod.toFixed(2)} s</Text>
-  </group>;
-}
-function MicroscopeExperiment({ objective, focus, illumination }: { objective:number; focus:number; illumination:number }) {
-  const turret = useRef<THREE.Group>(null);
-  const stage = useRef<THREE.Group>(null);
-  const lamp = useRef<THREE.PointLight>(null);
-  const targetAngle = useMemo(() => -((([4,10,40,100].indexOf(objective)) * Math.PI) / 7), [objective]);
-  useFrame((_, delta) => {
-    if (turret.current) turret.current.rotation.y = THREE.MathUtils.damp(turret.current.rotation.y, targetAngle, 5, delta);
-    if (stage.current) stage.current.position.y = THREE.MathUtils.damp(stage.current.position.y, -0.52 + (focus / 100) * 0.12, 5, delta);
-    if (lamp.current) lamp.current.intensity = THREE.MathUtils.damp(lamp.current.intensity, illumination / 100 * 2.4, 5, delta);
-  });
-  return <group position={[-1.8,1.6,-1.6]}>
-    <mesh position={[0,-0.72,0]} rotation={[0,0,-0.04]} castShadow><boxGeometry args={[0.9,0.12,0.62]}/><meshStandardMaterial color="#34445a" metalness={0.68} roughness={0.3}/></mesh>
-    <mesh position={[0.16,-0.62,-0.02]} rotation={[0,0,-0.12]} castShadow><boxGeometry args={[0.14,1.18,0.15]}/><meshStandardMaterial color="#73849a" metalness={0.82} roughness={0.24}/></mesh>
-    <mesh position={[0.1,-0.02,0.02]} rotation={[0,0,-0.12]} castShadow><boxGeometry args={[0.62,0.14,0.16]}/><meshStandardMaterial color="#53657c" metalness={0.8}/></mesh>
-    <mesh position={[0.02,0.42,0.02]} rotation={[0,0,-0.12]} castShadow><cylinderGeometry args={[0.13,0.17,0.72,24]}/><meshStandardMaterial color="#52677f" metalness={0.84} roughness={0.22}/></mesh>
-    <mesh position={[-0.025,0.81,0.02]} rotation={[0,0,-0.12]}><cylinderGeometry args={[0.18,0.14,0.12,24]}/><meshStandardMaterial color="#1c293b" metalness={0.55}/></mesh>
-    <mesh position={[-0.025,0.89,0.02]} rotation={[0,0,-0.12]}><cylinderGeometry args={[0.12,0.12,0.08,24]}/><meshStandardMaterial color="#a9d8f2" metalness={0.25} roughness={0.12} transparent opacity={0.8}/></mesh>
-    <group ref={turret} position={[-0.02,-0.06,0.02]}>
-      {[0,1,2,3].map((index)=><group key={index} rotation={[0,index*Math.PI/2,0]}>
-        <mesh position={[0,-0.23,0.24]} rotation={[0.12,0,0]}><cylinderGeometry args={[0.045,0.065,0.28,16]}/><meshStandardMaterial color="#aab7c7" metalness={0.9} roughness={0.2}/></mesh>
-        <mesh position={[0,-0.39,0.24]}><cylinderGeometry args={[0.052,0.052,0.06,16]}/><meshStandardMaterial color="#8ed8f2" emissive="#3c9bbd" emissiveIntensity={0.18}/></mesh>
-      </group>)}
-    </group>
-    <group ref={stage} position={[0,-0.12,0.02]}>
-      <mesh position={[0,0,0]} castShadow><boxGeometry args={[0.72,0.075,0.52]}/><meshStandardMaterial color="#202e43" metalness={0.65}/></mesh>
-      <mesh position={[0,0.045,0]}><boxGeometry args={[0.28,0.012,0.2]}/><meshStandardMaterial color="#8ec9d9" transparent opacity={0.72} roughness={0.12}/></mesh>
-      <mesh position={[0,0.055,0]}><circleGeometry args={[0.075,32]}/><meshBasicMaterial color="#d4a7ff" transparent opacity={0.65}/></mesh>
-      {[-0.26,0.26].map(x=><mesh key={x} position={[x,0.055,0]}><boxGeometry args={[0.035,0.035,0.22]}/><meshStandardMaterial color="#b5c2d3" metalness={0.75}/></mesh>)}
-    </group>
-    <mesh position={[0,-0.27,0.02]}><cylinderGeometry args={[0.16,0.19,0.2,24]}/><meshStandardMaterial color="#28384d" metalness={0.7}/></mesh>
-    <pointLight ref={lamp} position={[0,-0.7,0.02]} color="#a8e8ff" intensity={illumination/100*2.4} distance={1.8}/>
-    <mesh position={[0,-0.62,0.02]}><cylinderGeometry args={[0.12,0.1,0.025,24]}/><meshBasicMaterial color="#a8e8ff" transparent opacity={illumination/180}/></mesh>
-    <mesh position={[0.48,-0.45,0.04]} rotation={[0,0,Math.PI/2]}><cylinderGeometry args={[0.09,0.09,0.09,20]}/><meshStandardMaterial color="#9aaabd" metalness={0.8}/></mesh>
-    <Text position={[0.55,-0.63,0.08]} fontSize={0.07} color="#dce8f7" anchorX="left">MICROSCOPE</Text>
-  </group>;
-}
-
-function LabStool({ position }: { position:[number,number,number] }) {
-  return <group position={position}>
-    <mesh position={[0,0.48,0]} castShadow><cylinderGeometry args={[0.27,0.29,0.09,28]}/><meshStandardMaterial color="#8b6848" roughness={0.62}/></mesh>
-    {[0,1,2,3].map(i=><mesh key={i} position={[Math.cos(i*Math.PI/2)*0.19,0.23,Math.sin(i*Math.PI/2)*0.19]}><cylinderGeometry args={[0.025,0.035,0.44,10]}/><meshStandardMaterial color="#46515c" metalness={0.72}/></mesh>)}
-    <mesh position={[0,0.12,0]}><cylinderGeometry args={[0.21,0.21,0.035,20]}/><meshStandardMaterial color="#46515c" metalness={0.7}/></mesh>
-  </group>;
-}
-
-function StationBench({ position, tone = '#f1f3f4' }: { position:[number,number,number]; tone?:string }) {
-  return <group position={position}>
-    <mesh position={[0,0.9,0]} castShadow receiveShadow><boxGeometry args={[1.8,0.12,1.5]}/><meshStandardMaterial color={tone} metalness={0.08} roughness={0.34}/></mesh>
-    {[-0.81,0.81].map(x=>[-0.66,0.66].map(z=><mesh key={x+':'+z} position={[x,0.43,z]} castShadow><boxGeometry args={[0.055,0.86,0.055]}/><meshStandardMaterial color='#87939b' metalness={0.82} roughness={0.25}/></mesh>))}
-    <mesh position={[0,0.28,0]}><boxGeometry args={[1.62,0.055,1.32]}/><meshStandardMaterial color='#687681' metalness={0.78} roughness={0.3}/></mesh>
-    {[-0.745,0.745].map(z=><mesh key={z} position={[0,0.825,z]}><boxGeometry args={[1.68,0.018,0.018]}/><meshStandardMaterial color='#37c4f7' emissive='#159ce8' emissiveIntensity={1.1}/></mesh>)}
-  </group>;
-}
 function InclineExperiment({ canControl, active }: { canControl:boolean; active:boolean }) {
   const [angle, setAngle] = useState(20);
   const [friction, setFriction] = useState(0.04);
