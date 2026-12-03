@@ -29,7 +29,8 @@ try {
     const pageErrors = [];
     page.on('pageerror', error => pageErrors.push(error.message));
 
-    await page.goto('http://127.0.0.1:3000', { waitUntil: 'networkidle', timeout: 60000 });
+    await page.goto('http://127.0.0.1:3000', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await page.locator('.launch-3d').waitFor({ state: 'visible', timeout: 30000 });
     await page.locator('.launch-3d').click();
     await page.waitForTimeout(1800);
     const monitorVisibleFromCorridor = await page.locator('.monitor-tabs').isVisible().catch(() => false);
