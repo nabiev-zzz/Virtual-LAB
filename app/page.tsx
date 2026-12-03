@@ -882,8 +882,9 @@ export default function Home() {
     const ids:ExperimentId[]=['incline','air-track','projectile','free-fall','rotation'];
     const names:Record<ExperimentId,string>={incline:'Qiya tekislik','air-track':'Havo relsi',projectile:'Burchak ostida otish','free-fall':'Erkin tushish',rotation:'Aylanma harakat'};
     const rows:unknown[][]=[['Virtual LAB — tajriba hisoboti'],['Dars boshlangan vaqt',lessonStartedAt||'Vaqt qayd etilmagan'],['Holat',lessonStatus],['Dars rejimi',classroomMode?'Sinf ekrani — umumiy qurilma':'Shaxsiy qurilmalar'],[],['Guruh ishtiroki','To‘g‘ri javoblar soni'],...groupScores.map((score,index)=>['Guruh '+(index+1),score]),[],['Tajriba','Vaqt (s)','s (m/rad)','v (m/s yoki rad/s)','a (m/s² yoki rad/s²)','Nazariy a']];
+    const firstSampleRow=rows.length;
     ids.forEach(id=>getPhysicsSnapshot(id).samples.forEach(sample=>rows.push([names[id],sample.time.toFixed(3),sample.s.toFixed(5),sample.v.toFixed(5),sample.a.toFixed(5),sample.theoreticalA===undefined?'':sample.theoreticalA.toFixed(5)])));
-    if(rows.length===5) rows.push(['Hali tajriba ma’lumotlari yozilmagan']);
+    if(rows.length===firstSampleRow) rows.push(['Hali tajriba ma’lumotlari yozilmagan']);
     const csv='\uFEFF'+rows.map(row=>row.map(value=>'"'+String(value??'').replace(/"/g,'""')+'"').join(';')).join('\n');
     const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
     const link=document.createElement('a'); link.href=url; link.download='virtual-lab-tajriba-hisoboti.csv'; document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
