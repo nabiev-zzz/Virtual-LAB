@@ -2,12 +2,26 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Environment, Text } from '@react-three/drei';
+import { ContactShadows, Environment, Text } from '@react-three/drei';
 import * as THREE from 'three';
 
 const topics = [
   { id: 'motion', title: 'Mexanik harakat', room: 'Mexanika laboratoriyasi' },
 ];
+
+function isWalkablePosition(x: number, z: number) {
+  const inCorridor = x >= -3.72 && x <= 3.72 && z >= -18.7 && z <= 14.7;
+  const inDoorway = x >= -4.72 && x <= -3.28 && z >= -3.96 && z <= -2.04;
+  const inLab = x >= -11.68 && x <= -4.32 && z >= -7.68 && z <= -2.32;
+  if (!inCorridor && !inDoorway && !inLab) return false;
+  if (inLab) {
+    const workbench = x > -10.42 && x < -5.58 && z > -5.72 && z < -4.18;
+    const cabinet = x > -4.99 && x < -4.05 && z > -7.16 && z < -4.74;
+    const safetyCorner = x > -4.96 && x < -4.36 && z > -3.04 && z < -2.58;
+    if (workbench || cabinet || safetyCorner) return false;
+  }
+  return true;
+}
 
 function Teacher({ destination, teacherRef, movement, yaw }: { destination: [number, number, number]; teacherRef: { current: THREE.Group | null }; movement: [number, number]; yaw: number }) {
   const ref = teacherRef;
@@ -16,19 +30,45 @@ function Teacher({ destination, teacherRef, movement, yaw }: { destination: [num
   const leftLeg = useRef<THREE.Group>(null);
   const rightLeg = useRef<THREE.Group>(null);
   const target = useMemo(() => new THREE.Vector3(...destination), [destination]);
+  const previousLabTarget = useRef(destination[0] < -4);
   useFrame(({ clock }, delta) => {
     if (!ref.current) return;
-    const distance = ref.current.position.distanceTo(target);
-    const movingByInput = Math.hypot(movement[0], movement[1]) > 0.08;
-    const walking = movingByInput || distance > 0.14;
-    ref.current.userData.walking = walking;
-    if (distance > 0.14) ref.current.position.lerp(target, 1 - Math.exp(-delta * 2.2));
-    const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
-    const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
-    if (movingByInput) {
-      const direction = forward.multiplyScalar(movement[1]).add(right.multiplyScalar(movement[0])).normalize();
-      ref.current.position.addScaledVector(direction, delta * 2.35);
+    const position = ref.current.position;
+    const isLabDestination = destination[0] < -4;
+    if (previousLabTarget.current !== isLabDestination) {
+      ref.current.userData.routeStage = 0;
+      previousLabTarget.current = isLabDestination;
     }
+    const movingByInput = Math.hypot(movement[0], movement[1]) > 0.08;
+    const speed = 2.35;
+    let walking = movingByInput;
+    if (movingByInput) {
+      const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+      const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+      const direction = forward.multiplyScalar(movement[1]).add(right.multiplyScalar(movement[0])).normalize();
+      const step = speed * Math.min(delta, 0.05);
+      const nextX = position.x + direction.x * step;
+      const nextZ = position.z + direction.z * step;
+      if (isWalkablePosition(nextX, position.z)) position.x = nextX;
+      if (isWalkablePosition(position.x, nextZ)) position.z = nextZ;
+    } else {
+      const routeStage = ref.current.userData.routeStage ?? 0;
+      const waypoint = isLabDestination && routeStage === 0 ? new THREE.Vector3(0, 0, -3) : target;
+      const dx = waypoint.x - position.x;
+      const dz = waypoint.z - position.z;
+      const distance = Math.hypot(dx, dz);
+      if (distance > 0.14) {
+        walking = true;
+        const step = Math.min(distance, speed * Math.min(delta, 0.05));
+        const nextX = position.x + (dx / distance) * step;
+        const nextZ = position.z + (dz / distance) * step;
+        if (isWalkablePosition(nextX, position.z)) position.x = nextX;
+        if (isWalkablePosition(position.x, nextZ)) position.z = nextZ;
+      } else if (isLabDestination && routeStage === 0) {
+        ref.current.userData.routeStage = 1;
+      }
+    }
+    ref.current.userData.walking = walking;
     ref.current.rotation.y = THREE.MathUtils.damp(ref.current.rotation.y, yaw, 9, delta);
     ref.current.position.y = 0.03 + Math.sin(clock.elapsedTime * 3.2) * 0.025;
     const gait = walking ? Math.sin(clock.elapsedTime * 7.5) * 0.42 : Math.sin(clock.elapsedTime * 1.8) * 0.025;
@@ -244,6 +284,32 @@ function MechanicalTableKit() {
 }
 
 function LabRoom() {
+  const woodTexture = useMemo(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 256;
+    const context = canvas.getContext('2d');
+    if (context) {
+      context.fillStyle = '#a98257';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      for (let i = 0; i < 190; i++) {
+        const y = (i / 190) * canvas.height;
+        context.strokeStyle = i % 7 === 0 ? 'rgba(63,38,20,0.20)' : 'rgba(244,211,164,0.12)';
+        context.lineWidth = i % 7 === 0 ? 2 : 1;
+        context.beginPath();
+        context.moveTo(0, y);
+        context.bezierCurveTo(130, y + Math.sin(i) * 5, 330, y + Math.cos(i) * 4, 512, y + Math.sin(i * 0.7) * 3);
+        context.stroke();
+      }
+    }
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.wrapT = THREE.RepeatWrapping;
+    texture.repeat.set(2.5, 1);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 4;
+    return texture;
+  }, []);
   return <group position={[-8,0,-5]}>
     {/* Exact room envelope: 8 m x 6 m x 3.2 m; floor level is y=0. */}
     <mesh position={[0,-0.06,0]} receiveShadow><boxGeometry args={[8,0.12,6]}/><meshStandardMaterial color="#68777a" roughness={0.82}/></mesh>
@@ -251,7 +317,8 @@ function LabRoom() {
     <mesh position={[0,1.6,-2.98]} receiveShadow><boxGeometry args={[8,3.2,0.08]}/><meshStandardMaterial color="#dce3dc" roughness={0.9}/></mesh>
     <mesh position={[0,0.66,-2.92]}><boxGeometry args={[7.9,1.28,0.035]}/><meshStandardMaterial color="#536e6d" roughness={0.86}/></mesh>
     <mesh position={[-3.98,1.6,0]}><boxGeometry args={[0.08,3.2,6]}/><meshStandardMaterial color="#dce3dc" roughness={0.9}/></mesh>
-    <mesh position={[3.98,1.6,0]}><boxGeometry args={[0.08,3.2,6]}/><meshStandardMaterial color="#dce3dc" roughness={0.9}/></mesh>
+    <mesh position={[3.98,1.6,-0.95]}><boxGeometry args={[0.08,3.2,4.1]}/><meshStandardMaterial color="#dce3dc" roughness={0.9}/></mesh>
+    <mesh position={[3.98,1.6,2.95]}><boxGeometry args={[0.08,3.2,0.1]}/><meshStandardMaterial color="#dce3dc" roughness={0.9}/></mesh>
     {/* Left-wall daylight windows, with frame, sill and mullions. */}
     <group position={[-3.91,2.05,-0.25]} rotation={[0,Math.PI/2,0]}>
       <mesh><boxGeometry args={[2.5,1.25,0.045]}/><meshStandardMaterial color="#9fc9d2" roughness={0.2} metalness={0.12} transparent opacity={0.78}/></mesh>
@@ -269,9 +336,13 @@ function LabRoom() {
     <Text position={[0,1.63,-2.84]} fontSize={0.105} color="#d8e8dc" anchorX="center">g = 9,81 m/s²</Text>
     {/* Main 4.6 m workbench, 0.90 m high, with steel legs and timber top. */}
     <group position={[0,0,0.05]}>
-      <mesh position={[0,0.9,0]} castShadow receiveShadow><boxGeometry args={[4.6,0.12,1.28]}/><meshStandardMaterial color="#a98257" roughness={0.48}/></mesh>
+      <mesh position={[0,0.9,0]} castShadow receiveShadow><boxGeometry args={[4.6,0.12,1.28]}/><meshStandardMaterial map={woodTexture} color="#ffffff" metalness={0.04} roughness={0.72}/></mesh>
       {[-2.12,2.12].map(x=>[-0.52,0.52].map(z=><mesh key={x+":"+z} position={[x,0.43,z]} castShadow><boxGeometry args={[0.09,0.86,0.09]}/><meshStandardMaterial color="#465766" metalness={0.75} roughness={0.3}/></mesh>))}
       <mesh position={[0,0.24,0]}><boxGeometry args={[4.25,0.07,1.05]}/><meshStandardMaterial color="#465766" metalness={0.68}/></mesh>
+      {[-2.08,2.08].map(x=>[-0.48,0.48].map(z=><group key={x+":"+z} position={[x,0.86,z]}>
+        <mesh><cylinderGeometry args={[0.018,0.018,0.012,12]}/><meshStandardMaterial color="#d5dce0" metalness={0.92} roughness={0.22}/></mesh>
+        <mesh position={[0,0.008,0]}><boxGeometry args={[0.018,0.003,0.004]}/><meshStandardMaterial color="#384552" metalness={0.55}/></mesh>
+      </group>))}
       <mesh position={[0,0.84,0.64]}><boxGeometry args={[4.5,0.025,0.035]}/><meshStandardMaterial color="#d4b77e" metalness={0.25}/></mesh>
     </group>
     <LabStool position={[-1.65,0,1.28]}/>
@@ -279,7 +350,7 @@ function LabRoom() {
     <LabStool position={[1.65,0,1.28]}/>
     <MechanicalTableKit/>
     {/* Right wall instrument cabinet with glass doors and shelves. */}
-    <group position={[3.48,0,-0.95]}>
+    <group position={[3.55,0,-0.95]}>
       <mesh position={[0,1.0,0]} castShadow><boxGeometry args={[0.82,2.0,2.25]}/><meshStandardMaterial color="#345454" roughness={0.58}/></mesh>
       <mesh position={[-0.42,1.0,0]}><boxGeometry args={[0.025,1.76,2.05]}/><meshStandardMaterial color="#a9cbd0" transparent opacity={0.28} roughness={0.22}/></mesh>
       {[-0.55,0,0.55].map(z=><mesh key={z} position={[-0.44,1.0,z]}><boxGeometry args={[0.035,1.82,0.025]}/><meshStandardMaterial color="#c5d4d0" metalness={0.35}/></mesh>)}
@@ -329,12 +400,19 @@ function CorridorScene({ selected, pendulumRunning, resetToken, microscopeObject
   return <>
     <color attach="background" args={['#101827']}/>
     <fog attach="fog" args={['#101827',18,42]}/>
-    <ambientLight intensity={0.7}/>
-    <directionalLight position={[2,9,5]} intensity={2.1} castShadow/>
+    <ambientLight intensity={0.42} color="#dce8f2"/>
+    <hemisphereLight args={["#d9edff", "#4b514d", 0.62]}/>
+    <directionalLight position={[-5,9,4]} intensity={2.25} color="#fff1d9" castShadow
+      shadow-mapSize-width={1024} shadow-mapSize-height={1024}
+      shadow-camera-left={-14} shadow-camera-right={5}
+      shadow-camera-top={7} shadow-camera-bottom={-7}
+      shadow-bias={-0.00012} shadow-normalBias={0.025}/>
     <pointLight position={[0,3,3]} intensity={1.1} color="#c6bcff"/>
     <mesh position={[0,-0.12,-2]} receiveShadow><boxGeometry args={[8,0.24,34]}/><meshStandardMaterial color="#34445a" roughness={0.7}/></mesh>
     <mesh position={[0,3.25,-2]}><boxGeometry args={[8,0.2,34]}/><meshStandardMaterial color="#dce4ef" roughness={0.85}/></mesh>
-    {[-4,4].map(x=><mesh key={x} position={[x,1.6,-2]}><boxGeometry args={[0.18,3.2,34]}/><meshStandardMaterial color="#c9d5e3" roughness={0.9}/></mesh>)}
+    <mesh position={[4,1.6,-2]}><boxGeometry args={[0.18,3.2,34]}/><meshStandardMaterial color="#c9d5e3" roughness={0.9}/></mesh>
+    <mesh position={[-4,1.6,-11.45]}><boxGeometry args={[0.18,3.2,15.1]}/><meshStandardMaterial color="#c9d5e3" roughness={0.9}/></mesh>
+    <mesh position={[-4,1.6,6.45]}><boxGeometry args={[0.18,3.2,12.9]}/><meshStandardMaterial color="#c9d5e3" roughness={0.9}/></mesh>
     {[-13,-8,-3,2,7,12].map((z,i)=><group key={z}>
       <Door x={-3.89} z={z} label={i===2?'FIZIKA LAB':'LAB '+String(i+1).padStart(2,'0')} active={i===2}/>
       <Door x={3.89} z={z} label={'LAB '+String(i+7).padStart(2,'0')}/>
@@ -342,6 +420,7 @@ function CorridorScene({ selected, pendulumRunning, resetToken, microscopeObject
     </group>)}
     {[-12,-6,0,6,12].map(z=><group key={z}><mesh position={[-2.2,3.05,z]}><boxGeometry args={[1.2,0.045,1.1]}/><meshStandardMaterial color="#fff0c8" emissive="#ffe5ad" emissiveIntensity={0.7}/></mesh><mesh position={[2.2,3.05,z]}><boxGeometry args={[1.2,0.045,1.1]}/><meshStandardMaterial color="#fff0c8" emissive="#ffe5ad" emissiveIntensity={0.7}/></mesh></group>)}
     <LabRoom/>
+    <ContactShadows position={[-8,0.012,-5]} opacity={0.28} scale={8.5} blur={2.4} far={4.5} resolution={256}/>
     <Teacher destination={destination} teacherRef={teacherRef} movement={movement} yaw={yaw}/>
     <CameraRig teacherRef={teacherRef} yaw={yaw}/>
     <Environment preset="warehouse"/>
