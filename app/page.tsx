@@ -101,11 +101,17 @@ function Teacher({ destination, teacherRef, movement, yaw }: { destination: [num
 }
 
 function Door({ x, z, label, active = false }: { x:number; z:number; label:string; active?:boolean }) {
-  return <group position={[x,0,z]}>
-    <mesh position={[0,1.45,0]}><boxGeometry args={[1.8,2.9,0.18]}/><meshStandardMaterial color="#18263a"/></mesh>
-    <mesh position={[0,1.35,0.11]}><boxGeometry args={[1.48,2.55,0.08]}/><meshStandardMaterial color={active?'#284c61':'#26344a'} roughness={0.4}/></mesh>
-    <mesh position={[0.55,1.3,0.18]}><sphereGeometry args={[0.055,12,12]}/><meshStandardMaterial color="#e9bd69" metalness={0.7}/></mesh>
-    <mesh position={[0,3.15,0.03]}><boxGeometry args={[1.85,0.34,0.12]}/><meshStandardMaterial color={active?'#6655d9':'#34445c'}/></mesh>
+  return <group position={[x,0,z]} rotation={[0,Math.PI/2,0]}>
+    <mesh position={[-0.84,1.45,0]}><boxGeometry args={[0.12,2.9,0.18]}/><meshStandardMaterial color="#18263a"/></mesh>
+    <mesh position={[0.84,1.45,0]}><boxGeometry args={[0.12,2.9,0.18]}/><meshStandardMaterial color="#18263a"/></mesh>
+    <mesh position={[0,2.88,0]}><boxGeometry args={[1.8,0.12,0.18]}/><meshStandardMaterial color={active?'#6655d9':'#34445c'}/></mesh>
+    {active ? <group position={[-0.76,0,0.1]} rotation={[0,Math.PI/2,0]}>
+      <mesh position={[0.76,1.35,0]}><boxGeometry args={[1.48,2.55,0.08]}/><meshStandardMaterial color="#284c61" roughness={0.4}/></mesh>
+      <mesh position={[1.34,1.3,0.07]}><sphereGeometry args={[0.055,12,12]}/><meshStandardMaterial color="#e9bd69" metalness={0.7}/></mesh>
+    </group> : <>
+      <mesh position={[0,1.35,0.11]}><boxGeometry args={[1.48,2.55,0.08]}/><meshStandardMaterial color="#26344a" roughness={0.4}/></mesh>
+      <mesh position={[0.55,1.3,0.18]}><sphereGeometry args={[0.055,12,12]}/><meshStandardMaterial color="#e9bd69" metalness={0.7}/></mesh>
+    </>}
     <Text position={[0,3.16,0.11]} fontSize={0.12} color="#f4f2ff" anchorX="center" anchorY="middle">{label}</Text>
   </group>;
 }
