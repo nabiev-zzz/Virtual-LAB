@@ -67,6 +67,8 @@ try {
       const tab = page.locator('.monitor-tabs button').filter({ hasText: name });
       await tab.evaluate(element => element.click());
       await page.waitForTimeout(name === tabNames[0] ? 5000 : 1500);
+      await page.locator('.monitor-controls').first().waitFor({ state:'visible', timeout:30000 });
+      await page.locator('.monitor-analytics').waitFor({ state:'visible', timeout:30000 });
       if (name === tabNames[0]) {
         const before = await page.locator('.monitor-tabs').boundingBox();
         const slider = page.locator('.monitor-controls input[type="range"]').first();
