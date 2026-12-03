@@ -51,7 +51,7 @@ function Bench({ position, color = '#8796a9' }: { position:[number,number,number
 }
 
 function LabRoom() {
-  return <group position={[-4,0,-5]}>
+  return <group position={[-8,0,-5]}>
     <mesh position={[0,1.55,-3]}><boxGeometry args={[8,3.1,0.18]}/><meshStandardMaterial color="#dce5ef"/></mesh>
     <mesh position={[-3.9,1.55,0]}><boxGeometry args={[0.18,3.1,6]}/><meshStandardMaterial color="#cbd7e5"/></mesh>
     <mesh position={[3.9,1.55,0]}><boxGeometry args={[0.18,3.1,6]}/><meshStandardMaterial color="#cbd7e5"/></mesh>
@@ -67,7 +67,7 @@ function LabRoom() {
 }
 
 function CorridorScene({ selected }: { selected:boolean }) {
-  const destination:[number,number,number] = selected ? [-2.5,0,0.15] : [0,0,10];
+  const destination:[number,number,number] = selected ? [-5.5,0,-3] : [0,0,10];
   return <>
     <color attach="background" args={['#101827']}/>
     <fog attach="fog" args={['#101827',18,42]}/>
