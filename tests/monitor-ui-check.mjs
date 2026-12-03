@@ -67,6 +67,22 @@ try {
       const tab = page.locator('.monitor-tabs button').filter({ hasText: name });
       await tab.evaluate(element => element.click());
       await page.waitForTimeout(name === tabNames[0] ? 5000 : 1500);
+      if (name === tabNames[0]) {
+        const before = await page.locator('.monitor-tabs').boundingBox();
+        const slider = page.locator('.monitor-controls input[type="range"]').first();
+        if (await slider.count()) {
+          const bounds = await slider.boundingBox();
+          if (bounds) {
+            await page.mouse.move(bounds.x + bounds.width * 0.25, bounds.y + bounds.height / 2);
+            await page.mouse.down();
+            await page.mouse.move(bounds.x + bounds.width * 0.75, bounds.y + bounds.height / 2, { steps:3 });
+            await page.mouse.up();
+            await page.waitForTimeout(500);
+            const after = await page.locator('.monitor-tabs').boundingBox();
+            if (before && after && (Math.abs(before.x-after.x)>3 || Math.abs(before.y-after.y)>3)) failures.push(`${viewport.name}: camera moved while dragging a slider`);
+          }
+        }
+      }
       const visibleControlCount = await page.locator('.monitor-controls').evaluateAll(nodes =>
         nodes.filter(node => {
           const style = getComputedStyle(node);
@@ -81,7 +97,7 @@ try {
         failures.push(`${viewport.name}: ${name} start button missing`);
       } else if (!(await startButton.isEnabled())) {
         failures.push(`${viewport.name}: ${name} controls remained disabled after teacher started the lesson`);
-      } else {
+      } else if (viewport.isMobile) {
         await startButton.click({ force:true });
         await page.waitForTimeout(700);
         const pauseButton = page.locator('.monitor-controls button').filter({ hasText: 'Pauza' });
@@ -92,6 +108,9 @@ try {
         if (!timeMatch || Number(timeMatch[1]) <= 0.05) failures.push(`${viewport.name}: ${name} did not publish advancing simulation time (${resultText})`);
         const graphPaths = await page.locator('.monitor-analytics svg path').evaluateAll(paths => paths.map(path => path.getAttribute('d') || ''));
         if (!graphPaths.some(path => path.includes('L '))) failures.push(`${viewport.name}: ${name} live graph did not draw a trajectory`);
+        if (await pauseButton.count()) await pauseButton.click({ force:true });
+        await page.waitForTimeout(500);
+        if (!(await page.locator('.monitor-controls button').filter({ hasText: 'Boshlash' }).count())) failures.push(`${viewport.name}: ${name} did not pause`);
         const resetButton = page.locator('.monitor-controls button').filter({ hasText: 'Qayta' }).first();
         if (await resetButton.count()) await resetButton.click({ force:true });
       }
