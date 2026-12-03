@@ -616,55 +616,58 @@ function MechanicalTableKit() {
 }
 
 function PhysicsDisplay() {
-  const [mode, setMode] = useState<'s' | 'v' | 'a'>('s');
-  const [tick, setTick] = useState(0);
-  useEffect(() => {
-    const timer = window.setInterval(() => setTick(value => (value + 1) % 40), 120);
-    return () => window.clearInterval(timer);
-  }, []);
-  const time = (tick / 10).toFixed(1);
-  const t = tick / 10;
-  const value = mode === 's' ? 0.4 * t * t : mode === 'v' ? 0.8 * t : 0.8;
-  const unit = mode === 's' ? 'm' : mode === 'v' ? 'm/s' : 'm/s²';
-  const samples = Array.from({ length: 36 }, (_, index) => {
-    const xTime = (index / 35) * 4;
-    const yValue = mode === 's' ? 0.4 * xTime * xTime : mode === 'v' ? 0.8 * xTime : 0.8;
-    const maximum = mode === 's' ? 6.4 : mode === 'v' ? 3.2 : 1;
-    return (12 + index * 6.4) + ',' + (92 - (yValue / maximum) * 72);
+  const [experiment,setExperiment]=useState<ExperimentId>('incline');
+  const [mode,setMode]=useState<'s'|'v'|'a'>('s');
+  const snapshot=useSyncExternalStore(subscribePhysics,()=>getPhysicsSnapshot(experiment),()=>getPhysicsSnapshot(experiment));
+  const latest=snapshot.latest;
+  const samples=snapshot.samples;
+  const values=samples.map(sample=>mode==='s'?sample.s:mode==='v'?sample.v:sample.a);
+  const current=mode==='s'?latest.s:mode==='v'?latest.v:latest.a;
+  const minimum=values.length?Math.min(...values):0;
+  const maximum=values.length?Math.max(...values):1;
+  const span=Math.max(maximum-minimum,Math.abs(maximum)*0.12,0.05);
+  const graphPoints=values.map((value,index)=>{
+    const x=12+(values.length<=1?0:index/(values.length-1)*224);
+    const y=88-((value-minimum)/span)*68;
+    return x.toFixed(1)+','+y.toFixed(1);
   });
-  const graphPath = samples.map((point, index) => (index === 0 ? 'M ' : 'L ') + point).join(' ');
-  const modes = [{ id: 's' as const, label: 's(t)' }, { id: 'v' as const, label: 'v(t)' }, { id: 'a' as const, label: 'a(t)' }];
+  const graphPath=graphPoints.map((point,index)=>(index===0?'M ':'L ')+point).join(' ');
+  const units=mode==='s'?(experiment==='rotation'?'rad':'m'):mode==='v'?(experiment==='rotation'?'rad/s':'m/s'):(experiment==='rotation'?'rad/s²':'m/s²');
+  const names:Record<ExperimentId,string>={'incline':'Qiya tekislik','air-track':'Havo relsi','projectile':'Otish','free-fall':'Erkin tushish','rotation':'Aylanish'};
+  const modes=[{id:'s' as const,label:'s(t)'},{id:'v' as const,label:'v(t)'},{id:'a' as const,label:'a(t)'}];
+  const error=latest.theoreticalA!==undefined&&Math.abs(latest.theoreticalA)>0.001?Math.abs(latest.a-latest.theoreticalA)/Math.abs(latest.theoreticalA)*100:0;
   return <group>
-    <mesh position={[2.22, 2.12, -2.9]} castShadow>
-      <boxGeometry args={[1.72, 1.18, 0.1]} />
-      <meshStandardMaterial color="#17212d" metalness={0.72} roughness={0.22} />
-    </mesh>
-    <mesh position={[2.22, 1.49, -2.89]}>
-      <boxGeometry args={[0.52, 0.12, 0.16]} />
-      <meshStandardMaterial color="#657782" metalness={0.82} roughness={0.26} />
-    </mesh>
-    <Html position={[2.22, 2.12, -2.835]} center distanceFactor={7} transform>
-      <div style={{ width: 320, padding: 12, borderRadius: 12, background: 'linear-gradient(145deg,#101d2b,#172b3b)', border: '1px solid #5d8798', color: '#eaf6fb', boxShadow: '0 12px 34px #0009', fontFamily: 'Inter,Arial,sans-serif', pointerEvents: 'auto' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-          <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1.2 }}>MEXANIKA · LIVE GRAFIK</div>
-          <span style={{ fontSize: 9, color: '#79dfbd' }}>● MODEL</span>
+    <mesh position={[2.22,2.12,-2.9]} castShadow><boxGeometry args={[1.72,1.18,0.1]}/><meshStandardMaterial color="#17212d" metalness={0.72} roughness={0.22}/></mesh>
+    <mesh position={[2.22,1.49,-2.89]}><boxGeometry args={[0.52,0.12,0.16]}/><meshStandardMaterial color="#657782" metalness={0.82} roughness={0.26}/></mesh>
+    <Html position={[2.22,2.12,-2.835]} center distanceFactor={7} transform>
+      <div style={{width:320,padding:11,borderRadius:12,background:'linear-gradient(145deg,#101d2b,#172b3b)',border:'1px solid #5d8798',color:'#eaf6fb',boxShadow:'0 12px 34px #0009',fontFamily:'Inter,Arial,sans-serif',pointerEvents:'auto'}}>
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:7}}>
+          <div style={{fontSize:11,fontWeight:800,letterSpacing:1}}>MEXANIKA · JONLI TAHLIL</div>
+          <span style={{fontSize:9,color:samples.length?'#79dfbd':'#d5b878'}}>● {samples.length?'LIVE':'KUTISH'}</span>
         </div>
-        <div style={{ display: 'flex', gap: 5, marginBottom: 7 }}>
-          {modes.map(item => <button key={item.id} onClick={() => setMode(item.id)} style={{ border: '1px solid #456274', borderRadius: 6, padding: '5px 11px', color: '#eaf6fb', background: mode === item.id ? '#237b91' : '#1b3040', fontSize: 11, cursor: 'pointer' }}>{item.label}</button>)}
+        <div style={{display:'flex',gap:4,flexWrap:'wrap',marginBottom:7}}>
+          {(Object.keys(names) as ExperimentId[]).map(id=><button key={id} onClick={()=>setExperiment(id)} style={{border:'1px solid #456274',borderRadius:5,padding:'4px 6px',color:'#eaf6fb',background:experiment===id?'#237b91':'#1b3040',fontSize:9,cursor:'pointer'}}>{names[id]}</button>)}
         </div>
-        <svg viewBox="0 0 240 108" width="100%" height="106" role="img" aria-label={mode + '(t) grafigi'}>
-          {[20,44,68,92].map(y => <line key={y} x1="12" y1={y} x2="236" y2={y} stroke="#557181" strokeWidth="0.7" opacity="0.55" />)}
-          <line x1="12" y1="12" x2="12" y2="92" stroke="#a8c2cc" strokeWidth="1" />
-          <line x1="12" y1="92" x2="236" y2="92" stroke="#a8c2cc" strokeWidth="1" />
-          <path d={graphPath} fill="none" stroke="#53d6c1" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+        <div style={{display:'flex',gap:5,marginBottom:6}}>
+          {modes.map(item=><button key={item.id} onClick={()=>setMode(item.id)} style={{border:'1px solid #456274',borderRadius:6,padding:'5px 11px',color:'#eaf6fb',background:mode===item.id?'#237b91':'#1b3040',fontSize:11,cursor:'pointer'}}>{item.label}</button>)}
+        </div>
+        <svg viewBox="0 0 240 108" width="100%" height="106" role="img" aria-label={mode+' vaqt grafigi'}>
+          {[20,42,64,86].map(y=><line key={y} x1="12" y1={y} x2="236" y2={y} stroke="#557181" strokeWidth="0.7" opacity="0.55"/>)}
+          <line x1="12" y1="12" x2="12" y2="92" stroke="#a8c2cc" strokeWidth="1"/>
+          <line x1="12" y1="92" x2="236" y2="92" stroke="#a8c2cc" strokeWidth="1"/>
+          {graphPath&&<path d={graphPath} fill="none" stroke="#53d6c1" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"/>}
+          {graphPoints.length>0&&<circle cx={graphPoints[graphPoints.length-1].split(',')[0]} cy={graphPoints[graphPoints.length-1].split(',')[1]} r="3.5" fill="#f0b45b"/>}
           <text x="218" y="105" fill="#a8c2cc" fontSize="8">t (s)</text>
-          <text x="15" y="10" fill="#a8c2cc" fontSize="8">{mode}</text>
+          <text x="15" y="10" fill="#a8c2cc" fontSize="8">{mode} · {units}</text>
         </svg>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #365061', paddingTop: 7, fontSize: 10 }}>
-          <span style={{ color: '#9eb7c4' }}>t = {time} s · a = 0.8 m/s²</span>
-          <b style={{ color: '#78e0c6', fontSize: 13 }}>{value.toFixed(2)} {unit}</b>
+        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'5px 10px',borderTop:'1px solid #365061',paddingTop:7,fontSize:9}}>
+          <span style={{color:'#9eb7c4'}}>Vaqt</span><b style={{textAlign:'right'}}>{latest.time.toFixed(2)} s</b>
+          <span style={{color:'#9eb7c4'}}>{mode} qiymati</span><b style={{textAlign:'right',color:'#78e0c6'}}>{current.toFixed(3)} {units}</b>
+          <span style={{color:'#9eb7c4'}}>Tezlik vektori</span><b style={{textAlign:'right'}}>{latest.v.toFixed(2)} {experiment==='rotation'?'rad/s':'m/s'}</b>
+          <span style={{color:'#9eb7c4'}}>Tezlanish</span><b style={{textAlign:'right'}}>{latest.a.toFixed(2)} {units==='m'?'m/s²':units}</b>
+          {latest.theoreticalA!==undefined&&<><span style={{color:'#9eb7c4'}}>Nazariy a</span><b style={{textAlign:'right'}}>{latest.theoreticalA.toFixed(2)} m/s²</b><span style={{color:'#9eb7c4'}}>Nisbiy farq</span><b style={{textAlign:'right'}}>{error.toFixed(1)}%</b></>}
         </div>
-        <div style={{ marginTop: 5, color: '#809aa8', fontSize: 8 }}>O‘quv modeli · doimiy tezlanish</div>
+        <div style={{marginTop:6,color:'#809aa8',fontSize:8}}>Ma’lumotlar tajriba simulyatsiyasidan olinadi · 10 Hz grafik yangilanishi</div>
       </div>
     </Html>
   </group>;
