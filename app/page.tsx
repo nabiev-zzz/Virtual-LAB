@@ -349,8 +349,10 @@ function LabRoom() {
     <mesh position={[0,2.05,-2.88]}><boxGeometry args={[3.1,1.45,0.045]}/><meshStandardMaterial color="#203e3d" roughness={0.82}/></mesh>
     <mesh position={[0,2.81,-2.84]}><boxGeometry args={[3.2,0.06,0.08]}/><meshStandardMaterial color="#bd9556" metalness={0.45}/></mesh>
     <Text position={[0,2.5,-2.84]} fontSize={0.17} color="#f2e9cc" anchorX="center">MEXANIK HARAKAT</Text>
-    <Text position={[0,2.19,-2.84]} fontSize={0.12} color="#d8e8dc" anchorX="center">s = v · t     v = v₀ + a · t</Text>
-    <Text position={[0,1.91,-2.84]} fontSize={0.12} color="#d8e8dc" anchorX="center">s = v₀t + at² / 2</Text>
+    <Text position={[0,2.19,-2.84]} fontSize={0.12} color="#d8e8dc" anchorX="center">s = v · t     v = v + a · t</Text>
+    <Text position={[0.665,2.145,-2.84]} fontSize={0.075} color="#d8e8dc" anchorX="center">0</Text>
+    <Text position={[0,1.91,-2.84]} fontSize={0.12} color="#d8e8dc" anchorX="center">s = vt + at² / 2</Text>
+    <Text position={[-0.245,1.865,-2.84]} fontSize={0.075} color="#d8e8dc" anchorX="center">0</Text>
     <Text position={[0,1.63,-2.84]} fontSize={0.105} color="#d8e8dc" anchorX="center">g = 9,81 m/s²</Text>
     {/* Main 4.6 m workbench, 0.90 m high, with steel legs and timber top. */}
     <group position={[0,0,0.05]}>
@@ -470,7 +472,7 @@ export default function Home() {
     return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); };
   }, []);
   const filtered = topics.filter(t=>t.title.toLowerCase().includes(query.toLowerCase()));
-  function chooseTopic(topic:typeof topics[number]) { setActiveTopic(topic); setSelected(true); setQuery(topic.title); }
+  function chooseTopic(topic:typeof topics[number]) { setActiveTopic(topic); setSelected(true); setQuery(""); }
   return <>
     <main className="shell">
       <header className="topbar"><div className="brand"><span className="brand-mark">V</span><span>VIRTUAL <b>LAB</b></span></div><span className="status"><i/> 3D MUHIT TAYYOR</span></header>
