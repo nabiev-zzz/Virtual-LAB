@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { Environment, Html, PerformanceMonitor, Text } from '@react-three/drei';
+import { Environment, Html, Line, PerformanceMonitor, Text } from '@react-three/drei';
 import * as THREE from 'three';
 import { PHYSICS_DT, GRAVITY, rk4InclineStep, rk4ProjectileStep, type MotionState, type ProjectileState } from '../lib/physics/mechanics';
 import { getPhysicsSnapshot, publishPhysicsSample, resetPhysicsSamples, subscribePhysics, type ExperimentId } from '../lib/physics/telemetry';
