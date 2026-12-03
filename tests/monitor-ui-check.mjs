@@ -58,6 +58,8 @@ try {
     if (!(await page.locator('.camera-controls').isVisible().catch(() => false))) failures.push(`${viewport.name}: camera controls are missing inside the room`);
     if (!(await page.locator('.camera-overview').isVisible().catch(() => false))) failures.push(`${viewport.name}: overview reset button is missing`);
     await page.locator('.camera-overview').click();
+    await page.locator('.camera-controls button[aria-label="Kattalashtirish"]').click();
+    await page.locator('.camera-controls button[aria-label="Kichraytirish"]').click();
     await page.waitForTimeout(500);
 
     for (const name of tabNames) {
