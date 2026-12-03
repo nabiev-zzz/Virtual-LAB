@@ -405,6 +405,7 @@ function ProjectileExperiment() {
   const state=useRef<ProjectileState>({x:0,y:0,vx:0,vy:0});
   const accumulator=useRef(0);
   const telemetryClock=useRef(0);
+  const projectileElapsed=useRef(0);
   const trail=useRef<THREE.Vector3[]>([]);
   const [trailPoints,setTrailPoints]=useState<THREE.Vector3[]>([]);
   const [vectorState,setVectorState]=useState<ProjectileState>({x:0,y:0,vx:0,vy:0});
@@ -428,6 +429,7 @@ function ProjectileExperiment() {
       if(state.current.y<0){state.current={...state.current,y:0};setRunning(false);break;}
     }
     if(ball.current)ball.current.position.set(state.current.x,state.current.y+0.2,0.16);
+    projectileElapsed.current+=steps*PHYSICS_DT;
     telemetryClock.current+=Math.min(delta,0.05);
     if(telemetryClock.current>=0.1){
       telemetryClock.current=0;
@@ -435,13 +437,13 @@ function ProjectileExperiment() {
       const magnitude=Math.hypot(current.vx,current.vy);
       const ax=-0.002*current.vx*magnitude;
       const ay=-GRAVITY-0.002*current.vy*magnitude;
-      publishPhysicsSample('projectile',{time:trail.current.length*0.1,s:current.x,v:current.vx,a:ax,theoreticalA:0,x:current.x,y:current.y,vx:current.vx,vy:current.vy,ax,ay});
+      publishPhysicsSample('projectile',{time:projectileElapsed.current,s:current.x,v:current.vx,a:ax,theoreticalA:0,x:current.x,y:current.y,vx:current.vx,vy:current.vy,ax,ay});
       trail.current=[...trail.current,new THREE.Vector3(current.x,current.y+0.2,0.16)].slice(-90);
       setTrailPoints(trail.current);
       setVectorState(current);
     }
   });
-  const launch=()=>{state.current={x:0,y:0,vx:speed*Math.cos(a),vy:speed*Math.sin(a)};accumulator.current=0;telemetryClock.current=0;trail.current=[];setTrailPoints([]);resetPhysicsSamples('projectile');setVectorState(state.current);if(ball.current)ball.current.position.set(0,0.2,0.16);setRunning(true);};
+  const launch=()=>{state.current={x:0,y:0,vx:speed*Math.cos(a),vy:speed*Math.sin(a)};accumulator.current=0;telemetryClock.current=0;projectileElapsed.current=0;trail.current=[];setTrailPoints([]);resetPhysicsSamples('projectile');setVectorState(state.current);if(ball.current)ball.current.position.set(0,0.2,0.16);setRunning(true);};
   const range=speed*speed*Math.sin(2*a)/GRAVITY;
   const maxHeight=speed*speed*Math.sin(a)**2/(2*GRAVITY);
   return <group position={[-2.35,0.955,1.15]}>
