@@ -415,7 +415,7 @@ function MechanicalTableKit({ canControl, activeExperiment }: { canControl:boole
   </group>;
 }
 
-function CorridorScene({ renderQuality, canControl, activeExperiment }: { selected:boolean; pendulumRunning:boolean; resetToken:number; microscopeObjective:number; microscopeFocus:number; microscopeLight:number; movement:[number,number]; yaw:number; onYawChange:(value:number)=>void; cameraZoom:number; cameraResetToken:number; renderQuality:'high'|'balanced'|'low'; canControl:boolean; activeExperiment:ExperimentId; setActiveExperiment:(id:ExperimentId)=>void; monitorFocused:boolean; onMonitorClick:()=>void; onMonitorBack:()=>void }) {
+function WorkbenchScene({ renderQuality, canControl, activeExperiment }: { renderQuality:'high'|'balanced'|'low'; canControl:boolean; activeExperiment:ExperimentId }) {
   return <>
     <color attach="background" args={['#e9edf0']}/>
     <ambientLight intensity={0.82} color="#ffffff"/>
@@ -470,34 +470,18 @@ function FrameRateMonitor({ onFpsChange }: { onFpsChange:(fps:number)=>void }) {
 }
 
 export default function Home() {
-  const [query,setQuery] = useState('');
   const [selected,setSelected] = useState(false);
   const [activeTopic,setActiveTopic] = useState<typeof topics[number] | null>(null);
   const [immersive,setImmersive] = useState(false);
   const [activeExperiment,setActiveExperiment] = useState<ExperimentId>('incline');
-  const [monitorFocused,setMonitorFocused] = useState(false);
-  const [lessonPanelOpen,setLessonPanelOpen] = useState(false);
-  const [showHint,setShowHint] = useState(true);
-  const [pendulumRunning,setPendulumRunning] = useState(true);
-  const [pendulumResetToken,setPendulumResetToken] = useState(0);
-  const [microscopeObjective,setMicroscopeObjective] = useState(10);
-  const [microscopeFocus,setMicroscopeFocus] = useState(50);
-  const [microscopeLight,setMicroscopeLight] = useState(65);
-  const [movement,setMovement] = useState<[number,number]>([0,0]);
-  const [yaw,setYaw] = useState(0);
-  const [cameraZoom,setCameraZoom] = useState(1);
-  const [cameraResetToken,setCameraResetToken] = useState(0);
   const [renderQuality,setRenderQuality] = useState<'high'|'balanced'|'low'>('balanced');
   const [deviceClass,setDeviceClass] = useState<'mobile'|'desktop'>('desktop');
   const [fps,setFps] = useState(0);
-  const [teacherMode,setTeacherMode] = useState(false);
   const [classroomMode,setClassroomMode] = useState(true);
   const [groupScores,setGroupScores] = useState([0,0,0,0]);
   const [lessonStatus,setLessonStatus] = useState<'ready'|'active'|'paused'|'finished'>('ready');
   const [lessonStartedAt,setLessonStartedAt] = useState<string>('');
   const canControl = lessonStatus === 'active';
-  const dragRef = useRef<{x:number;y:number}|null>(null);
-  useEffect(()=>{if(!immersive)return;setShowHint(true);const timer=window.setTimeout(()=>setShowHint(false),5000);return()=>window.clearTimeout(timer);},[immersive]);
   useEffect(() => {
     const mobile = window.matchMedia('(max-width: 768px), (pointer: coarse)').matches;
     const device = navigator as Navigator & { deviceMemory?: number };
@@ -506,18 +490,6 @@ export default function Home() {
     setDeviceClass(mobile ? 'mobile' : 'desktop');
     setRenderQuality(mobile ? (memory <= 4 || cores <= 4 ? 'low' : 'balanced') : 'high');
   }, []);
-  useEffect(() => {
-    const keys = new Set<string>();
-    const update = () => setMovement([
-      (keys.has('a') || keys.has('arrowleft') ? -1 : 0) + (keys.has('d') || keys.has('arrowright') ? 1 : 0),
-      (keys.has('w') || keys.has('arrowup') ? 1 : 0) + (keys.has('s') || keys.has('arrowdown') ? -1 : 0)
-    ]);
-    const down = (event: KeyboardEvent) => { const key = event.key.toLowerCase(); if (['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(key)) { keys.add(key); update(); } };
-    const up = (event: KeyboardEvent) => { keys.delete(event.key.toLowerCase()); update(); };
-    window.addEventListener('keydown', down); window.addEventListener('keyup', up);
-    return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); };
-  }, []);
-  const filtered = topics.filter(t=>t.title.toLowerCase().includes(query.toLowerCase()));
   function startLesson() {
     if (lessonStatus === 'ready' || lessonStatus === 'finished') {
       (['incline','air-track','projectile','free-fall','rotation'] as ExperimentId[]).forEach(resetPhysicsSamples);
@@ -536,7 +508,7 @@ export default function Home() {
     const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
     const link=document.createElement('a'); link.href=url; link.download='virtual-lab-tajriba-hisoboti.csv'; document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
   }
-  function chooseTopic(topic:typeof topics[number]) { setActiveTopic(topic); setSelected(true); setMonitorFocused(false); setMovement([0,0]); setCameraZoom(1); setQuery(""); }
+  function chooseTopic(topic:typeof topics[number]) { setActiveTopic(topic); setSelected(true); }
   return <>
     <main className="home-shell">
       <header className="home-topbar"><div className="brand"><span className="brand-mark">V</span><span>VIRTUAL <b>LAB</b></span></div><span className="home-status">SCIENTIFIC WORKBENCH</span></header>
@@ -572,7 +544,7 @@ export default function Home() {
             <Canvas shadows={renderQuality!=='low'} dpr={renderQuality==='high'?[1,1.5]:renderQuality==='balanced'?[0.8,1.1]:[0.65,0.85]} gl={{antialias:renderQuality==='high',powerPreference:'high-performance',alpha:false}} performance={{min:0.55,max:1,debounce:250}} camera={{position:deviceClass==='mobile'?[0,6.2,11.5]:[0,5.6,9.6],fov:deviceClass==='mobile'?48:43}}>
               <PerformanceMonitor onDecline={()=>setRenderQuality('low')} onIncline={()=>setRenderQuality(deviceClass==='mobile'?'balanced':'high')}/>
               <FrameRateMonitor onFpsChange={setFps}/>
-              <CorridorScene selected={selected} pendulumRunning={pendulumRunning} resetToken={pendulumResetToken} microscopeObjective={microscopeObjective} microscopeFocus={microscopeFocus} microscopeLight={microscopeLight} movement={[0,0]} yaw={0} onYawChange={()=>{}} cameraZoom={1} cameraResetToken={cameraResetToken} renderQuality={renderQuality} canControl={canControl} activeExperiment={activeExperiment} setActiveExperiment={setActiveExperiment} monitorFocused={false} onMonitorClick={()=>{}} onMonitorBack={()=>{}}/>
+              <WorkbenchScene renderQuality={renderQuality} canControl={canControl} activeExperiment={activeExperiment}/>
             </Canvas>
             <div className="canvas-caption"><span>MODEL: RK4 / FIXED STEP 1⁄240 s</span><span>{fps || '—'} FPS · {renderQuality.toUpperCase()}</span></div>
           </div>
