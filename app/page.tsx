@@ -232,7 +232,7 @@ function InclineExperiment({ canControl, active }: { canControl:boolean; active:
   const [angle, setAngle] = useState(20);
   const [friction, setFriction] = useState(0.04);
   const [running, setRunning] = useState(false);
-  useEffect(()=>{if(!canControl)setRunning(false);},[canControl]);
+  useEffect(()=>{if(!canControl || !active)setRunning(false);},[canControl,active]);
   const [elapsed, setElapsed] = useState(0);
   const cartRef = useRef<THREE.Group>(null);
   const stateRef = useRef<MotionState>({ position: 0, velocity: 0 });
@@ -328,7 +328,7 @@ function InclineExperiment({ canControl, active }: { canControl:boolean; active:
 
 function AirTrackExperiment({ canControl, active }: { canControl:boolean; active:boolean }) {
   const [running,setRunning] = useState(false);
-  useEffect(()=>{if(!canControl)setRunning(false);},[canControl]);
+  useEffect(()=>{if(!canControl || !active)setRunning(false);},[canControl,active]);
   const [initialSpeed,setInitialSpeed] = useState(0.8);
   const [elapsed,setElapsed] = useState(0);
   const cart=useRef<THREE.Group>(null);
@@ -407,7 +407,7 @@ function ProjectileExperiment({ canControl, active }: { canControl:boolean; acti
   const [angle,setAngle]=useState(45);
   const [speed,setSpeed]=useState(5);
   const [running,setRunning]=useState(false);
-  useEffect(()=>{if(!canControl)setRunning(false);},[canControl]);
+  useEffect(()=>{if(!canControl || !active)setRunning(false);},[canControl,active]);
   const ball=useRef<THREE.Group>(null);
   const state=useRef<ProjectileState>({x:0,y:0,vx:0,vy:0});
   const accumulator=useRef(0);
@@ -482,7 +482,7 @@ function ProjectileExperiment({ canControl, active }: { canControl:boolean; acti
 
 function RotationExperiment({ canControl, active }: { canControl:boolean; active:boolean }) {
   const [running,setRunning]=useState(false);
-  useEffect(()=>{if(!canControl)setRunning(false);},[canControl]);
+  useEffect(()=>{if(!canControl || !active)setRunning(false);},[canControl,active]);
   const [omega,setOmega]=useState(1.5);
   const disc=useRef<THREE.Group>(null);
   const [turns,setTurns]=useState(0);
@@ -524,7 +524,7 @@ function RotationExperiment({ canControl, active }: { canControl:boolean; active
 
 function FreeFallExperiment({ canControl, active }: { canControl:boolean; active:boolean }) {
   const [running,setRunning]=useState(false);
-  useEffect(()=>{if(!canControl)setRunning(false);},[canControl]);
+  useEffect(()=>{if(!canControl || !active)setRunning(false);},[canControl,active]);
   const [height,setHeight]=useState(0.72);
   const [elapsed,setElapsed]=useState(0);
   const ball=useRef<THREE.Group>(null);
@@ -942,7 +942,7 @@ export default function Home() {
         />
         <FrameRateMonitor onFpsChange={setFps}/>
         <CorridorScene selected={selected} pendulumRunning={pendulumRunning} resetToken={pendulumResetToken} microscopeObjective={microscopeObjective} microscopeFocus={microscopeFocus} microscopeLight={microscopeLight} movement={movement} yaw={yaw} renderQuality={renderQuality} canControl={canControl} activeExperiment={activeExperiment} setActiveExperiment={setActiveExperiment} monitorFocused={monitorFocused} onMonitorClick={()=>setMonitorFocused(value=>!value)}/>
-      </Canvas>{!monitorFocused && <div className="move-pad" aria-label="Yurish boshqaruvi"><button aria-label="Oldinga yurish" onPointerDown={()=>setMovement([0,1])} onPointerUp={()=>setMovement([0,0])} onPointerLeave={()=>setMovement([0,0])}>▲</button><button aria-label="Chapga yurish" onPointerDown={()=>setMovement([-1,0])} onPointerUp={()=>setMovement([0,0])} onPointerLeave={()=>setMovement([0,0])}>◀</button><button aria-label="Orqaga yurish" onPointerDown={()=>setMovement([0,-1])} onPointerUp={()=>setMovement([0,0])} onPointerLeave={()=>setMovement([0,0])}>▼</button><button aria-label="O‘ngga yurish" onPointerDown={()=>setMovement([1,0])} onPointerUp={()=>setMovement([0,0])} onPointerLeave={()=>setMovement([0,0])}>▶</button></div>}{!monitorFocused && showHint && <div className="hint">Ekranni suring — qarash · joystick — yurish · kompyuterda WASD</div>}<div className="teacher-caption"><span className="avatar-dot">●</span><span><b>{monitorFocused?'Monitor rejimi':selected ? 'Laboratoriyaga kirish' : 'Koridorni kuzatish'}</b><small>{activeTopic ? activeTopic.title : 'Ustoz nigohi · real ko‘rish nuqtasi'}</small></span></div><div className="performance-hud"><b>{fps || '--'} FPS</b><span>{renderQuality === 'high' ? 'Yuqori' : renderQuality === 'balanced' ? 'Balansli' : 'Tejamkor'} · {deviceClass === 'mobile' ? 'Telefon' : 'Kompyuter'}</span></div></div>
+      </Canvas>{!monitorFocused && <div className="move-pad" aria-label="Yurish boshqaruvi"><button aria-label="Oldinga yurish" onPointerDown={()=>setMovement([0,1])} onPointerUp={()=>setMovement([0,0])} onPointerLeave={()=>setMovement([0,0])}>▲</button><button aria-label="Chapga yurish" onPointerDown={()=>setMovement([-1,0])} onPointerUp={()=>setMovement([0,0])} onPointerLeave={()=>setMovement([0,0])}>◀</button><button aria-label="Orqaga yurish" onPointerDown={()=>setMovement([0,-1])} onPointerUp={()=>setMovement([0,0])} onPointerLeave={()=>setMovement([0,0])}>▼</button><button aria-label="O‘ngga yurish" onPointerDown={()=>setMovement([1,0])} onPointerUp={()=>setMovement([0,0])} onPointerLeave={()=>setMovement([0,0])}>▶</button></div>}{!monitorFocused && showHint && <div className="hint">Ekranni suring — qarash · joystick — yurish · kompyuterda WASD</div>}<button className="teacher-caption corridor-view-toggle" onClick={()=>{setMonitorFocused(false);setSelected(false);}}><span className="avatar-dot">●</span><span><b>Koridorni kuzatish</b><small>{monitorFocused?'Laboratoriya monitoridan chiqish':activeTopic ? activeTopic.title : 'Ustoz nigohi · real ko‘rish nuqtasi'}</small></span></button><div className="performance-hud"><b>{fps || '--'} FPS</b><span>{renderQuality === 'high' ? 'Yuqori' : renderQuality === 'balanced' ? 'Balansli' : 'Tejamkor'} · {deviceClass === 'mobile' ? 'Telefon' : 'Kompyuter'}</span></div></div>
       <div className="immersive-footer"><span>3D TAJRIBA MUHITI</span><span>TAJRIBALAR O‘QITUVCHI NAZORATIDA</span></div>
     </section>}
   </>;
