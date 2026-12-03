@@ -677,7 +677,7 @@ function PhysicsDisplay({ experiment }: { experiment:ExperimentId }) {
   </group>;
 }
 
-function LabRoom({ canControl, activeExperiment, setActiveExperiment, onMonitorClick, monitorFocused }: { canControl:boolean; activeExperiment:ExperimentId; setActiveExperiment:(id:ExperimentId)=>void; onMonitorClick:()=>void; monitorFocused:boolean }) {
+function LabRoom({ canControl, activeExperiment, setActiveExperiment, onMonitorClick, onMonitorBack, monitorFocused }: { canControl:boolean; activeExperiment:ExperimentId; setActiveExperiment:(id:ExperimentId)=>void; onMonitorClick:()=>void; onMonitorBack:()=>void; monitorFocused:boolean }) {
   return <group position={[-8,0,-5]}>
     {/* Exact room envelope: 8 m x 6 m x 3.2 m; floor level is y=0. */}
     <mesh position={[0,-0.06,0]} receiveShadow><boxGeometry args={[8,0.12,6]}/><meshStandardMaterial color="#879395" metalness={0.08} roughness={0.42}/></mesh>
@@ -719,7 +719,7 @@ function LabRoom({ canControl, activeExperiment, setActiveExperiment, onMonitorC
     <Html position={[2.22,2.69,-2.80]} center distanceFactor={1.5} transform occlude>
       <nav className="monitor-tabs" aria-label="Tajriba tanlash">
         {([{id:'incline',label:'Qiya tekislik'},{id:'air-track',label:'Havo relsi'},{id:'projectile',label:'Otish'},{id:'free-fall',label:'Erkin tushish'},{id:'rotation',label:'Aylanish'}] as {id:ExperimentId;label:string}[]).map(item=><button key={item.id} className={activeExperiment===item.id?'active':''} onClick={()=>{setActiveExperiment(item.id);if(!monitorFocused)onMonitorClick();}}>{item.label}</button>)}
-        {monitorFocused&&<button className="monitor-back" onClick={()=>onMonitorClick()}>← Orqaga</button>}
+        {monitorFocused&&<button className="monitor-back" onClick={onMonitorBack}>← Orqaga</button>}
       </nav>
     </Html>
     <PhysicsDisplay experiment={activeExperiment}/>
@@ -797,7 +797,7 @@ function CameraRig({ teacherRef, yaw, monitorFocused }: { teacherRef: { current:
   return null;
 }
 
-function CorridorScene({ selected, pendulumRunning, resetToken, microscopeObjective, microscopeFocus, microscopeLight, movement, yaw, renderQuality, canControl, activeExperiment, setActiveExperiment, monitorFocused, onMonitorClick }: { selected:boolean; pendulumRunning:boolean; resetToken:number; microscopeObjective:number; microscopeFocus:number; microscopeLight:number; movement:[number,number]; yaw:number; renderQuality:'high'|'balanced'|'low'; canControl:boolean; activeExperiment:ExperimentId; setActiveExperiment:(id:ExperimentId)=>void; monitorFocused:boolean; onMonitorClick:()=>void }) {
+function CorridorScene({ selected, pendulumRunning, resetToken, microscopeObjective, microscopeFocus, microscopeLight, movement, yaw, renderQuality, canControl, activeExperiment, setActiveExperiment, monitorFocused, onMonitorClick, onMonitorBack }: { selected:boolean; pendulumRunning:boolean; resetToken:number; microscopeObjective:number; microscopeFocus:number; microscopeLight:number; movement:[number,number]; yaw:number; renderQuality:'high'|'balanced'|'low'; canControl:boolean; activeExperiment:ExperimentId; setActiveExperiment:(id:ExperimentId)=>void; monitorFocused:boolean; onMonitorClick:()=>void; onMonitorBack:()=>void }) {
   const destination:[number,number,number] = selected ? [-5.5,0,-3] : [0,0,10];
   const teacherRef = useRef<THREE.Group>(null);
   return <>
@@ -822,7 +822,7 @@ function CorridorScene({ selected, pendulumRunning, resetToken, microscopeObject
       <mesh position={[0,3.12,z]}><boxGeometry args={[1.2,0.035,0.18]}/><meshStandardMaterial color="#f3d58b" emissive="#f3d58b" emissiveIntensity={0.8}/></mesh>
     </group>)}
     {[-12,-6,0,6,12].map(z=><group key={z}><mesh position={[-2.2,3.05,z]}><boxGeometry args={[1.2,0.045,1.1]}/><meshStandardMaterial color="#fff0c8" emissive="#ffe5ad" emissiveIntensity={0.7}/></mesh><mesh position={[2.2,3.05,z]}><boxGeometry args={[1.2,0.045,1.1]}/><meshStandardMaterial color="#fff0c8" emissive="#ffe5ad" emissiveIntensity={0.7}/></mesh></group>)}
-    <LabRoom canControl={canControl} activeExperiment={activeExperiment} setActiveExperiment={setActiveExperiment} onMonitorClick={onMonitorClick} monitorFocused={monitorFocused}/>
+    <LabRoom canControl={canControl} activeExperiment={activeExperiment} setActiveExperiment={setActiveExperiment} onMonitorClick={onMonitorClick} onMonitorBack={onMonitorBack} monitorFocused={monitorFocused}/>
     {renderQuality !== 'low' && <ContactShadows position={[-8,0.012,-5]} opacity={0.28} scale={8.5} blur={2.4} far={4.5} resolution={renderQuality === 'high' ? 256 : 128}/>}
     <Teacher destination={destination} teacherRef={teacherRef} movement={movement} yaw={yaw}/>
     <CameraRig teacherRef={teacherRef} yaw={yaw} monitorFocused={monitorFocused}/>
@@ -951,7 +951,7 @@ export default function Home() {
           onIncline={() => setRenderQuality(deviceClass === 'mobile' ? 'balanced' : 'high')}
         />
         <FrameRateMonitor onFpsChange={setFps}/>
-        <CorridorScene selected={selected} pendulumRunning={pendulumRunning} resetToken={pendulumResetToken} microscopeObjective={microscopeObjective} microscopeFocus={microscopeFocus} microscopeLight={microscopeLight} movement={movement} yaw={yaw} renderQuality={renderQuality} canControl={canControl} activeExperiment={activeExperiment} setActiveExperiment={setActiveExperiment} monitorFocused={monitorFocused} onMonitorClick={()=>setMonitorFocused(value=>!value)}/>
+        <CorridorScene selected={selected} pendulumRunning={pendulumRunning} resetToken={pendulumResetToken} microscopeObjective={microscopeObjective} microscopeFocus={microscopeFocus} microscopeLight={microscopeLight} movement={movement} yaw={yaw} renderQuality={renderQuality} canControl={canControl} activeExperiment={activeExperiment} setActiveExperiment={setActiveExperiment} monitorFocused={monitorFocused} onMonitorClick={()=>setMonitorFocused(true)} onMonitorBack={()=>setMonitorFocused(false)}/>
       </Canvas>{!monitorFocused && <div className="move-pad" aria-label="Yurish boshqaruvi"><button aria-label="Oldinga yurish" onPointerDown={()=>setMovement([0,1])} onPointerUp={()=>setMovement([0,0])} onPointerLeave={()=>setMovement([0,0])}>▲</button><button aria-label="Chapga yurish" onPointerDown={()=>setMovement([-1,0])} onPointerUp={()=>setMovement([0,0])} onPointerLeave={()=>setMovement([0,0])}>◀</button><button aria-label="Orqaga yurish" onPointerDown={()=>setMovement([0,-1])} onPointerUp={()=>setMovement([0,0])} onPointerLeave={()=>setMovement([0,0])}>▼</button><button aria-label="O‘ngga yurish" onPointerDown={()=>setMovement([1,0])} onPointerUp={()=>setMovement([0,0])} onPointerLeave={()=>setMovement([0,0])}>▶</button></div>}{!monitorFocused && showHint && <div className="hint">Ekranni suring — qarash · joystick — yurish · kompyuterda WASD</div>}<button className="teacher-caption corridor-view-toggle" onClick={()=>{setMonitorFocused(false);setSelected(false);}}><span className="avatar-dot">●</span><span><b>Koridorni kuzatish</b><small>{monitorFocused?'Laboratoriya monitoridan chiqish':activeTopic ? activeTopic.title : 'Ustoz nigohi · real ko‘rish nuqtasi'}</small></span></button><div className="performance-hud"><b>{fps || '--'} FPS</b><span>{renderQuality === 'high' ? 'Yuqori' : renderQuality === 'balanced' ? 'Balansli' : 'Tejamkor'} · {deviceClass === 'mobile' ? 'Telefon' : 'Kompyuter'}</span></div></div>
       <div className="immersive-footer"><span>3D TAJRIBA MUHITI</span><span>TAJRIBALAR O‘QITUVCHI NAZORATIDA</span></div>
     </section>}
