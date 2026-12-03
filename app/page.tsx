@@ -248,7 +248,7 @@ function MechanicalTableKit() {
       </Html>}
     </group>)}
     {/* Inclined plane, wooden track, adjustable support and sliding cart. */}
-    <group position={[-2,0.98,-1.15]}>
+    <group position={[-2,0.96,-1.15]}>
       <mesh position={[0,0.035,0]} castShadow><boxGeometry args={[1.45,0.07,0.38]}/><meshStandardMaterial color="#b18b5e" roughness={0.58}/></mesh>
       <group position={[-0.03,0.13,0]} rotation={[0,0,-0.22]}>
         <mesh position={[0,0.035,0]} castShadow><boxGeometry args={[1.28,0.055,0.28]}/><meshStandardMaterial color="#c9a879" roughness={0.55}/></mesh>
@@ -261,7 +261,7 @@ function MechanicalTableKit() {
       <mesh position={[0.38,0.2,0]}><cylinderGeometry args={[0.13,0.13,0.025,20]}/><meshStandardMaterial color="#d1d9df" metalness={0.8}/></mesh>
     </group>
     {/* One-metre rail, low-friction cart and two optical gates. */}
-    <group position={[0,0.98,-1.15]}>
+    <group position={[0,0.96,-1.15]}>
       <mesh position={[0,0.045,0]} castShadow><boxGeometry args={[1.75,0.09,0.24]}/><meshStandardMaterial color="#53677b" metalness={0.72} roughness={0.28}/></mesh>
       <mesh position={[0,0.098,0]}><boxGeometry args={[1.65,0.018,0.055]}/><meshStandardMaterial color="#c1ccd3" metalness={0.88}/></mesh>
       <group position={[-0.23,0.18,0]}>
@@ -279,7 +279,7 @@ function MechanicalTableKit() {
       </group>)}
     </group>
     {/* Rotating disc with graduated rim. */}
-    <group position={[2,1.0,0.85]}>
+    <group position={[2,0.925,0.85]}>
       <mesh position={[0,0.08,0]} castShadow><cylinderGeometry args={[0.43,0.43,0.09,48]}/><meshStandardMaterial color="#64798d" metalness={0.7} roughness={0.3}/></mesh>
       <mesh position={[0,0.132,0]}><cylinderGeometry args={[0.38,0.38,0.018,48]}/><meshStandardMaterial color="#d8dfe3" metalness={0.55} roughness={0.4}/></mesh>
       <mesh position={[0,0.15,0]}><cylinderGeometry args={[0.045,0.045,0.025,24]}/><meshStandardMaterial color="#d79b42" metalness={0.78}/></mesh>
@@ -287,14 +287,14 @@ function MechanicalTableKit() {
       <mesh position={[0.19,0.19,0]}><sphereGeometry args={[0.055,16,16]}/><meshStandardMaterial color="#bd664e" roughness={0.4}/></mesh>
     </group>
     {/* Sample bodies: solid sphere, cylinder and ring on a felt tray. */}
-    <group position={[2,0.985,1.65]}>
+    <group position={[2,0.955,1.65]}>
       <mesh position={[-0.34,0.09,0]} castShadow><sphereGeometry args={[0.09,24,20]}/><meshStandardMaterial color="#c77d42" metalness={0.42} roughness={0.3}/></mesh>
       <mesh position={[0,0.09,0]} castShadow><cylinderGeometry args={[0.075,0.075,0.18,24]}/><meshStandardMaterial color="#8b9eae" metalness={0.72} roughness={0.26}/></mesh>
       <mesh position={[0.34,0.09,0]} castShadow><torusGeometry args={[0.095,0.018,12,32]}/><meshStandardMaterial color="#d5b36c" metalness={0.78}/></mesh>
       <mesh position={[0,0.018,0]}><boxGeometry args={[0.92,0.025,0.32]}/><meshStandardMaterial color="#45645f" roughness={0.9}/></mesh>
     </group>
     {/* Ball launcher, tripod, ruler, protractor, stopwatch and scale. */}
-    <group position={[-2.35,0.99,1.15]}>
+    <group position={[-2.35,0.955,1.15]}>
       <mesh position={[0,0.15,0]} rotation={[0,0,-0.16]}><cylinderGeometry args={[0.075,0.075,0.55,20]}/><meshStandardMaterial color="#5e7183" metalness={0.78}/></mesh>
       <mesh position={[0.045,0.31,0]} rotation={[0,0,-0.16]}><cylinderGeometry args={[0.092,0.092,0.08,20]}/><meshStandardMaterial color="#c58c45" metalness={0.7}/></mesh>
       <mesh position={[0,0.04,0]}><boxGeometry args={[0.42,0.07,0.28]}/><meshStandardMaterial color="#384b60" metalness={0.7}/></mesh>
@@ -314,19 +314,19 @@ function MechanicalTableKit() {
       <mesh position={[0.48,1.76,0.485]}><sphereGeometry args={[0.055,18,16]}/><meshStandardMaterial color="#c9d5dc" metalness={0.8}/></mesh>
       <mesh position={[0.48,0.99,0.38]}><boxGeometry args={[0.34,0.05,0.22]}/><meshStandardMaterial color="#43586a" metalness={0.65}/></mesh>
     </group>
-    <group position={[-2.25,0.99,-0.7]}>
+    <group position={[-2.25,0.9475,-0.7]}>
       <mesh position={[0,0.025,0]}><boxGeometry args={[0.9,0.025,0.055]}/><meshStandardMaterial color="#e8e2d1" roughness={0.7}/></mesh>
       {Array.from({length:19},(_,i)=><mesh key={i} position={[-0.42+i*0.047,0.041,0.012]}><boxGeometry args={[0.008,0.008,i%5===0?0.04:0.02]}/><meshStandardMaterial color="#263748"/></mesh>)}
     </group>
-    <group position={[-1.35,0.99,-0.7]}>
+    <group position={[-1.35,0.9525,-0.7]}>
       <mesh position={[0,0.02,0]}><boxGeometry args={[0.22,0.025,0.18]}/><meshStandardMaterial color="#d9e1e5" metalness={0.3}/></mesh>
       <mesh position={[0,0.04,0]}><torusGeometry args={[0.075,0.008,8,24,Math.PI]}/><meshStandardMaterial color="#d49c42" metalness={0.65}/></mesh>
     </group>
-    <group position={[-0.55,0.99,-0.7]}>
+    <group position={[-0.55,0.955,-0.7]}>
       <mesh position={[0,0.07,0]}><boxGeometry args={[0.2,0.13,0.13]}/><meshStandardMaterial color="#33495d" roughness={0.4}/></mesh>
       <mesh position={[0,0.142,0.068]}><boxGeometry args={[0.13,0.045,0.008]}/><meshStandardMaterial color="#9ad6d0" emissive="#3e8883" emissiveIntensity={0.18}/></mesh>
     </group>
-    <group position={[0.55,0.99,-0.7]}>
+    <group position={[0.55,0.96,-0.7]}>
       <mesh position={[0,0.06,0]}><boxGeometry args={[0.3,0.12,0.25]}/><meshStandardMaterial color="#71818d" metalness={0.62}/></mesh>
       <mesh position={[0,0.13,0]}><boxGeometry args={[0.2,0.018,0.16]}/><meshStandardMaterial color="#dce7e8" roughness={0.3}/></mesh>
     </group>
