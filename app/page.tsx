@@ -268,6 +268,10 @@ function MechanicalTableKit() {
         <mesh castShadow><boxGeometry args={[0.3,0.13,0.2]}/><meshStandardMaterial color="#d58c3e" metalness={0.45} roughness={0.32}/></mesh>
         {[-0.1,0.1].map(x=><mesh key={x} position={[x,-0.08,0]} rotation={[0,0,Math.PI/2]}><cylinderGeometry args={[0.055,0.055,0.035,18]}/><meshStandardMaterial color="#273545" metalness={0.72}/></mesh>)}
       </group>
+      <group position={[0.42,0.18,0]}>
+        <mesh castShadow><boxGeometry args={[0.3,0.13,0.2]}/><meshStandardMaterial color="#3f9bbd" metalness={0.45} roughness={0.32}/></mesh>
+        {[-0.1,0.1].map(x=><mesh key={x} position={[x,-0.08,0]} rotation={[0,0,Math.PI/2]}><cylinderGeometry args={[0.055,0.055,0.035,18]}/><meshStandardMaterial color="#273545" metalness={0.72}/></mesh>)}
+      </group>
       {[-0.62,0.62].map((x,i)=><group key={x} position={[x,0.1,0]}>
         <mesh position={[0,0.25,0]}><boxGeometry args={[0.035,0.5,0.18]}/><meshStandardMaterial color="#374b60" metalness={0.7}/></mesh>
         <mesh position={[0,0.49,0]}><boxGeometry args={[0.12,0.035,0.18]}/><meshStandardMaterial color="#e0a84f" emissive="#d58c35" emissiveIntensity={0.12}/></mesh>
@@ -295,6 +299,18 @@ function MechanicalTableKit() {
       <mesh position={[0.045,0.31,0]} rotation={[0,0,-0.16]}><cylinderGeometry args={[0.092,0.092,0.08,20]}/><meshStandardMaterial color="#c58c45" metalness={0.7}/></mesh>
       <mesh position={[0,0.04,0]}><boxGeometry args={[0.42,0.07,0.28]}/><meshStandardMaterial color="#384b60" metalness={0.7}/></mesh>
     </group>
+    {/* Vertical measuring grid and electromagnetic ball-release unit. */}
+    <group position={[-2,0,1.15]}>
+      <mesh position={[0.55,1.7,-0.18]}><boxGeometry args={[0.025,1.35,0.025]}/>{steel}</mesh>
+      <mesh position={[0.55,1.7,-0.18]}><boxGeometry args={[0.78,1.35,0.018]}/><meshStandardMaterial color="#9bd4e6" transparent opacity={0.16} roughness={0.2}/></mesh>
+      {Array.from({length:9},(_,i)=><mesh key={'gh'+i} position={[0.55,1.08+i*0.155,-0.16]}><boxGeometry args={[0.78,0.008,0.012]}/><meshStandardMaterial color="#5caecb" transparent opacity={0.72}/></mesh>)}
+      {Array.from({length:6},(_,i)=><mesh key={'gv'+i} position={[0.19+i*0.144,1.7,-0.16]}><boxGeometry args={[0.008,1.35,0.012]}/><meshStandardMaterial color="#5caecb" transparent opacity={0.72}/></mesh>)}
+      <mesh position={[0.48,1.43,0.38]}><boxGeometry args={[0.07,0.95,0.07]}/>{steel}</mesh>
+      <mesh position={[0.48,1.94,0.38]}><boxGeometry args={[0.32,0.12,0.18]}/><meshStandardMaterial color="#334b61" metalness={0.72}/></mesh>
+      <mesh position={[0.48,1.86,0.485]}><cylinderGeometry args={[0.075,0.075,0.05,20]}/><meshStandardMaterial color="#d79c45" metalness={0.72}/></mesh>
+      <mesh position={[0.48,1.76,0.485]}><sphereGeometry args={[0.055,18,16]}/><meshStandardMaterial color="#c9d5dc" metalness={0.8}/></mesh>
+      <mesh position={[0.48,1.08,0.38]}><boxGeometry args={[0.34,0.05,0.22]}/><meshStandardMaterial color="#43586a" metalness={0.65}/></mesh>
+    </group>
     <group position={[-1.5,0.99,1.15]}>
       <mesh position={[0,0.16,0]}><cylinderGeometry args={[0.018,0.018,0.32,12]}/><meshStandardMaterial color="#9aaab7" metalness={0.82}/></mesh>
       {[-0.13,0.13].map(x=><mesh key={x} position={[x,0.12,0]} rotation={[0,0,x>0?0.6:-0.6]}><cylinderGeometry args={[0.012,0.012,0.3,10]}/><meshStandardMaterial color="#9aaab7" metalness={0.82}/></mesh>)}
@@ -320,33 +336,6 @@ function MechanicalTableKit() {
 }
 
 function LabRoom() {
-  const woodTexture = useMemo(() => {
-    // DataTexture is safe during Next.js server rendering (no browser document access).
-    const width = 256;
-    const height = 128;
-    const data = new Uint8Array(width * height * 4);
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-        const grain = Math.sin(y * 0.31 + Math.sin(x * 0.035) * 2.2) * 9
-          + Math.sin(y * 0.09 + x * 0.012) * 5
-          + Math.sin(x * 0.17 + y * 0.025) * 2;
-        const variation = Math.max(0, Math.min(255, 158 + grain));
-        const index = (y * width + x) * 4;
-        data[index] = variation;
-        data[index + 1] = Math.max(0, Math.min(255, variation * 0.78));
-        data[index + 2] = Math.max(0, Math.min(255, variation * 0.56));
-        data[index + 3] = 255;
-      }
-    }
-    const texture = new THREE.DataTexture(data, width, height, THREE.RGBAFormat);
-    texture.wrapS = THREE.RepeatWrapping;
-    texture.wrapT = THREE.RepeatWrapping;
-    texture.repeat.set(2.5, 1);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    texture.anisotropy = 4;
-    texture.needsUpdate = true;
-    return texture;
-  }, []);
   return <group position={[-8,0,-5]}>
     {/* Exact room envelope: 8 m x 6 m x 3.2 m; floor level is y=0. */}
     <mesh position={[0,-0.06,0]} receiveShadow><boxGeometry args={[8,0.12,6]}/><meshStandardMaterial color="#68777a" roughness={0.82}/></mesh>
