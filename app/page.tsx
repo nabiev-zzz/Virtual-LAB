@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows, Environment, Html, Text } from '@react-three/drei';
 import * as THREE from 'three';
+import { PHYSICS_DT, GRAVITY, rk4InclineStep, type MotionState } from '../lib/physics/mechanics';
 
 const topics = [
   { id: 'motion', title: 'Mexanik harakat', room: 'Mexanika laboratoriyasi' },
@@ -225,6 +226,92 @@ function StationBench({ position, tone = '#f1f3f4' }: { position:[number,number,
     {[-0.745,0.745].map(z=><mesh key={z} position={[0,0.825,z]}><boxGeometry args={[1.68,0.018,0.018]}/><meshStandardMaterial color='#37c4f7' emissive='#159ce8' emissiveIntensity={1.1}/></mesh>)}
   </group>;
 }
+function InclineExperiment() {
+  const [angle, setAngle] = useState(20);
+  const [friction, setFriction] = useState(0.04);
+  const [running, setRunning] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
+  const cartRef = useRef<THREE.Group>(null);
+  const stateRef = useRef<MotionState>({ position: 0, velocity: 0 });
+  const accumulator = useRef(0);
+  const angleRadians = THREE.MathUtils.degToRad(angle);
+  const theoreticalAcceleration = GRAVITY * (Math.sin(angleRadians) - friction * Math.cos(angleRadians));
+  useFrame((_, delta) => {
+    if (!running) return;
+    accumulator.current += Math.min(delta, 0.05);
+    let steps = 0;
+    while (accumulator.current >= PHYSICS_DT && steps < 12) {
+      stateRef.current = rk4InclineStep(stateRef.current, PHYSICS_DT, {
+        angleRadians,
+        frictionCoefficient: friction,
+        massKg: 0.45,
+        quadraticDrag: 0.012,
+      });
+      accumulator.current -= PHYSICS_DT;
+      steps += 1;
+      if (stateRef.current.position >= 0.96) {
+        stateRef.current = { position: 0.96, velocity: 0 };
+        setRunning(false);
+        break;
+      }
+    }
+    if (cartRef.current) {
+      cartRef.current.position.x = -0.48 + stateRef.current.position;
+      cartRef.current.position.y = 0.16;
+    }
+    setElapsed(value => value + steps * PHYSICS_DT);
+  });
+  const reset = () => {
+    stateRef.current = { position: 0, velocity: 0 };
+    accumulator.current = 0;
+    if (cartRef.current) cartRef.current.position.set(-0.48, 0.16, 0);
+    setElapsed(0);
+    setRunning(false);
+  };
+  useEffect(() => { reset(); }, [angle, friction]);
+  const measuredAcceleration = stateRef.current.velocity > 0.001 && elapsed > 0
+    ? stateRef.current.velocity / elapsed
+    : 0;
+  const error = theoreticalAcceleration > 0.001 && measuredAcceleration > 0
+    ? Math.abs(measuredAcceleration - theoreticalAcceleration) / theoreticalAcceleration * 100
+    : 0;
+  return <group position={[-2,0.96,-1.15]}>
+    <mesh position={[0,0.035,0]} castShadow><boxGeometry args={[1.45,0.07,0.38]}/><meshStandardMaterial color="#b18b5e" roughness={0.58}/></mesh>
+    <group rotation={[0,0,-angleRadians]} position={[-0.03,0.13,0]}>
+      <mesh position={[0,0.035,0]} castShadow><boxGeometry args={[1.28,0.055,0.28]}/><meshStandardMaterial color="#c9a879" roughness={0.55}/></mesh>
+      <mesh position={[0,0.075,-0.12]}><boxGeometry args={[1.2,0.018,0.018]}/><meshStandardMaterial color="#8796a5" metalness={0.78} roughness={0.28}/></mesh>
+      <mesh position={[0,0.075,0.12]}><boxGeometry args={[1.2,0.018,0.018]}/><meshStandardMaterial color="#8796a5" metalness={0.78} roughness={0.28}/></mesh>
+      <group ref={cartRef} position={[-0.48,0.16,0]}>
+        <mesh castShadow><boxGeometry args={[0.24,0.13,0.2]}/><meshStandardMaterial color="#d6a24f" metalness={0.48} roughness={0.3}/></mesh>
+        <mesh position={[0,0.078,0]}><cylinderGeometry args={[0.025,0.025,0.025,16]}/><meshStandardMaterial color="#313b48" metalness={0.7}/></mesh>
+        <mesh position={[0.13,0.06,0]} rotation={[0,0,-Math.PI/2]}><coneGeometry args={[0.035,0.15,12]}/><meshBasicMaterial color="#39c8f2"/></mesh>
+      </group>
+    </group>
+    <mesh position={[0.38,0.09,0]}><boxGeometry args={[0.08,0.18,0.08]}/><meshStandardMaterial color="#596b7b" metalness={0.7}/></mesh>
+    <mesh position={[0.38,0.2,0]}><cylinderGeometry args={[0.13,0.13,0.025,20]}/><meshStandardMaterial color="#d1d9df" metalness={0.8}/></mesh>
+    <Html position={[0.42,0.58,0.38]} center distanceFactor={7}>
+      <div style={{width:270,padding:11,borderRadius:12,background:'rgba(12,25,39,.96)',border:'1px solid #4c8094',color:'#edf6fa',fontFamily:'Inter,Arial,sans-serif',boxShadow:'0 10px 28px #0008'}}>
+        <div style={{fontSize:11,fontWeight:800,letterSpacing:1,marginBottom:8}}>Qiya tekislik · RK4</div>
+        <label style={{display:'flex',justifyContent:'space-between',fontSize:10,marginBottom:4}}>Burchak <b>{angle}°</b></label>
+        <input aria-label="Qiya tekislik burchagi" type="range" min="5" max="40" step="1" value={angle} onChange={e=>setAngle(Number(e.target.value))} style={{width:'100%',accentColor:'#55c8df'}}/>
+        <label style={{display:'flex',justifyContent:'space-between',fontSize:10,marginTop:7,marginBottom:4}}>Ishqalanish μ <b>{friction.toFixed(2)}</b></label>
+        <input aria-label="Ishqalanish koeffitsiyenti" type="range" min="0" max="0.3" step="0.01" value={friction} onChange={e=>setFriction(Number(e.target.value))} style={{width:'100%',accentColor:'#55c8df'}}/>
+        <div style={{display:'flex',gap:6,marginTop:9}}>
+          <button onClick={()=>setRunning(v=>!v)} style={{flex:1,padding:'7px 8px',border:0,borderRadius:7,background:'#1e8293',color:'white',fontWeight:700,fontSize:11}}>{running?'Pauza':'Boshlash'}</button>
+          <button onClick={reset} style={{padding:'7px 10px',border:'1px solid #567181',borderRadius:7,background:'#203548',color:'white',fontSize:11}}>Qayta</button>
+        </div>
+        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:5,marginTop:9,fontSize:10}}>
+          <span style={{color:'#a7bfca'}}>t = {elapsed.toFixed(2)} s</span><b style={{textAlign:'right'}}>{stateRef.current.velocity.toFixed(2)} m/s</b>
+          <span style={{color:'#a7bfca'}}>a nazariy</span><b style={{textAlign:'right'}}>{theoreticalAcceleration.toFixed(2)} m/s²</b>
+          <span style={{color:'#a7bfca'}}>a o‘lchangan</span><b style={{textAlign:'right'}}>{measuredAcceleration.toFixed(2)} m/s²</b>
+          <span style={{color:'#a7bfca'}}>Xatolik</span><b style={{textAlign:'right'}}>{error.toFixed(1)}%</b>
+        </div>
+        <div style={{fontSize:8,color:'#7f9baa',marginTop:7}}>g = 9.81 m/s² · dt = 1/240 s · RK4</div>
+      </div>
+    </Html>
+  </group>;
+}
+
 function MechanicalTableKit() {
   const [selectedStation,setSelectedStation] = useState<string|null>(null);
   const steel = <meshStandardMaterial color="#8796a5" metalness={0.78} roughness={0.28}/>;
@@ -247,19 +334,7 @@ function MechanicalTableKit() {
         <div style={{padding:'8px 12px',border:'1px solid #65c9f4',borderRadius:10,background:'rgba(10,24,38,.94)',color:'#f3f8fc',fontSize:13,fontWeight:700,whiteSpace:'nowrap',boxShadow:'0 8px 24px #0007'}}>{item.title}</div>
       </Html>}
     </group>)}
-    {/* Inclined plane, wooden track, adjustable support and sliding cart. */}
-    <group position={[-2,0.96,-1.15]}>
-      <mesh position={[0,0.035,0]} castShadow><boxGeometry args={[1.45,0.07,0.38]}/><meshStandardMaterial color="#b18b5e" roughness={0.58}/></mesh>
-      <group position={[-0.03,0.13,0]} rotation={[0,0,-0.22]}>
-        <mesh position={[0,0.035,0]} castShadow><boxGeometry args={[1.28,0.055,0.28]}/><meshStandardMaterial color="#c9a879" roughness={0.55}/></mesh>
-        <mesh position={[0,0.075,-0.12]}><boxGeometry args={[1.2,0.018,0.018]}/>{steel}</mesh>
-        <mesh position={[0,0.075,0.12]}><boxGeometry args={[1.2,0.018,0.018]}/>{steel}</mesh>
-        <mesh position={[-0.35,0.14,0]} castShadow><boxGeometry args={[0.24,0.13,0.2]}/><meshStandardMaterial color="#d6a24f" metalness={0.48} roughness={0.3}/></mesh>
-        <mesh position={[-0.35,0.22,0]}><cylinderGeometry args={[0.025,0.025,0.025,16]}/><meshStandardMaterial color="#313b48" metalness={0.7}/></mesh>
-      </group>
-      <mesh position={[0.38,0.09,0]}><boxGeometry args={[0.08,0.18,0.08]}/><meshStandardMaterial color="#596b7b" metalness={0.7}/></mesh>
-      <mesh position={[0.38,0.2,0]}><cylinderGeometry args={[0.13,0.13,0.025,20]}/><meshStandardMaterial color="#d1d9df" metalness={0.8}/></mesh>
-    </group>
+    <InclineExperiment/>
     {/* One-metre rail, low-friction cart and two optical gates. */}
     <group position={[0,0.96,-1.15]}>
       <mesh position={[0,0.045,0]} castShadow><boxGeometry args={[1.75,0.09,0.24]}/><meshStandardMaterial color="#53677b" metalness={0.72} roughness={0.28}/></mesh>
