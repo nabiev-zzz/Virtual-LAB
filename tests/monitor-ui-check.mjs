@@ -186,6 +186,24 @@ try {
     if (!(await page.locator('.move-pad').isVisible().catch(() => false))) failures.push(`${viewport.name}: joystick did not return after leaving monitor mode`);
     if (!(await page.locator('.camera-overview').isVisible().catch(() => false))) failures.push(`${viewport.name}: overview button did not return after leaving monitor mode`);
     if (overlays.joystickFpsOverlap) failures.push(`${viewport.name}: joystick and FPS overlays overlap`);
+
+    // Leaving and re-entering the 3D room must restore the camera and controls.
+    await page.locator('.exit-3d').click();
+    await page.locator('.launch-3d').waitFor({ state:'visible', timeout:15000 });
+    await page.locator('.launch-3d').click();
+    await page.locator('#topic-search').fill('Mexanik harakat');
+    await page.locator('.immersive-results .result').click();
+    await page.locator('.camera-overview').waitFor({ state:'visible', timeout:30000 });
+    if (!(await page.locator('.move-pad').isVisible())) failures.push(`${viewport.name}: controls missing after leaving and re-entering the lab`);
+
+    // A full page reload must also start from the corridor and allow a clean room entry.
+    await page.reload({ waitUntil:'domcontentloaded' });
+    await page.locator('.launch-3d').waitFor({ state:'visible', timeout:30000 });
+    await page.locator('.launch-3d').click();
+    await page.locator('#topic-search').fill('Mexanik harakat');
+    await page.locator('.immersive-results .result').click();
+    await page.locator('.camera-overview').waitFor({ state:'visible', timeout:30000 });
+    if (!(await page.locator('.move-pad').isVisible())) failures.push(`${viewport.name}: controls missing after full page reload`);
     await context.close();
   }
 } finally {
