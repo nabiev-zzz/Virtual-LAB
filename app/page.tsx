@@ -626,51 +626,52 @@ function MechanicalTableKit({ canControl, activeExperiment }: { canControl:boole
 }
 
 function PhysicsDisplay({ experiment }: { experiment:ExperimentId }) {
-  const [mode,setMode]=useState<'s'|'v'|'a'>('s');
   const snapshot=useSyncExternalStore(subscribePhysics,()=>getPhysicsSnapshot(experiment),()=>getPhysicsSnapshot(experiment));
   const latest=snapshot.latest;
   const samples=snapshot.samples;
-  const values=samples.map(sample=>mode==='s'?sample.s:mode==='v'?sample.v:sample.a);
-  const current=mode==='s'?latest.s:mode==='v'?latest.v:latest.a;
-  const minimum=values.length?Math.min(...values):0;
-  const maximum=values.length?Math.max(...values):1;
-  const span=Math.max(maximum-minimum,Math.abs(maximum)*0.12,0.05);
-  const graphPoints=values.map((value,index)=>{
-    const x=12+(values.length<=1?0:index/(values.length-1)*224);
-    const y=88-((value-minimum)/span)*68;
-    return x.toFixed(1)+','+y.toFixed(1);
-  });
-  const graphPath=graphPoints.map((point,index)=>(index===0?'M ':'L ')+point).join(' ');
-  const units=mode==='s'?(experiment==='rotation'?'rad':'m'):mode==='v'?(experiment==='rotation'?'rad/s':'m/s'):(experiment==='rotation'?'rad/s²':'m/s²');
-  const modes=[{id:'s' as const,label:'s(t)'},{id:'v' as const,label:'v(t)'},{id:'a' as const,label:'a(t)'}];
-  const error=latest.theoreticalA!==undefined&&Math.abs(latest.theoreticalA)>0.001?Math.abs(latest.a-latest.theoreticalA)/Math.abs(latest.theoreticalA)*100:0;
+  const graphSeries=[
+    {key:'s' as const,label:'s(t)',unit:experiment==='rotation'?'rad':'m',value:latest.s},
+    {key:'v' as const,label:'v(t)',unit:experiment==='rotation'?'rad/s':'m/s',value:latest.v},
+    {key:'a' as const,label:'a(t)',unit:experiment==='rotation'?'rad/s²':'m/s²',value:latest.a}
+  ];
+  const error=latest.theoreticalA!==undefined&&Math.abs(latest.theoreticalA)>0.001
+    ?Math.abs(latest.a-latest.theoreticalA)/Math.abs(latest.theoreticalA)*100:0;
+  const graphPath=(key:'s'|'v'|'a')=>{
+    const values=samples.map(sample=>sample[key]);
+    if(!values.length)return '';
+    const minimum=Math.min(...values);
+    const maximum=Math.max(...values);
+    const span=Math.max(maximum-minimum,Math.abs(maximum)*0.12,0.05);
+    return values.map((value,index)=>{
+      const x=4+(values.length<=1?0:index/(values.length-1)*92);
+      const y=45-((value-minimum)/span)*34;
+      return (index===0?'M ':'L ')+x.toFixed(1)+' '+y.toFixed(1);
+    }).join(' ');
+  };
   return <group>
     <Html position={[2.92,2.12,-2.80]} center distanceFactor={7} transform occlude>
       <div className="monitor-analytics" style={{width:205,padding:7,borderRadius:12,background:'linear-gradient(145deg,#101d2b,#172b3b)',border:'1px solid #5d8798',color:'#eaf6fb',boxShadow:'0 12px 34px #0009',fontFamily:'Inter,Arial,sans-serif',pointerEvents:'auto'}}>
-        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:7}}>
-          <div style={{fontSize:11,fontWeight:800,letterSpacing:1}}>MEXANIKA · JONLI TAHLIL</div>
-          <span style={{fontSize:9,color:samples.length?'#79dfbd':'#d5b878'}}>● {samples.length?'LIVE':'KUTISH'}</span>
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:5}}>
+          <b style={{fontSize:12,letterSpacing:.5}}>JONLI TAHLIL</b>
+          <span style={{fontSize:10,color:samples.length?'#79dfbd':'#d5b878'}}>● {samples.length?'LIVE':'KUTISH'}</span>
         </div>
-        <div style={{display:'flex',gap:5,marginBottom:6}}>
-          {modes.map(item=><button key={item.id} onClick={()=>setMode(item.id)} style={{border:'1px solid #456274',borderRadius:6,padding:'5px 11px',color:'#eaf6fb',background:mode===item.id?'#237b91':'#1b3040',fontSize:11,cursor:'pointer'}}>{item.label}</button>)}
+        <div className="monitor-graphs" style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:4}}>
+          {graphSeries.map(item=><div key={item.key} style={{minWidth:0,textAlign:'center',padding:'3px 2px',border:'1px solid #365061',borderRadius:6,background:'#102333'}}>
+            <b style={{display:'block',fontSize:12,color:'#83e1d0'}}>{item.label}</b>
+            <svg viewBox="0 0 100 54" width="100%" height="54" role="img" aria-label={item.label+' grafigi'}>
+              <line x1="4" y1="45" x2="96" y2="45" stroke="#7895a5" strokeWidth="1"/>
+              <line x1="4" y1="5" x2="4" y2="45" stroke="#7895a5" strokeWidth="1"/>
+              <path d={graphPath(item.key)||'M 4 45'} fill="none" stroke="#53d6c1" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+            <small style={{display:'block',fontSize:9,color:'#dceaf2'}}>{item.value.toFixed(2)} {item.unit}</small>
+          </div>)}
         </div>
-        <svg viewBox="0 0 240 108" width="100%" height="106" role="img" aria-label={mode+' vaqt grafigi'}>
-          {[20,42,64,86].map(y=><line key={y} x1="12" y1={y} x2="236" y2={y} stroke="#557181" strokeWidth="0.7" opacity="0.55"/>)}
-          <line x1="12" y1="12" x2="12" y2="92" stroke="#a8c2cc" strokeWidth="1"/>
-          <line x1="12" y1="92" x2="236" y2="92" stroke="#a8c2cc" strokeWidth="1"/>
-          {graphPath&&<path d={graphPath} fill="none" stroke="#53d6c1" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"/>}
-          {graphPoints.length>0&&<circle cx={graphPoints[graphPoints.length-1].split(',')[0]} cy={graphPoints[graphPoints.length-1].split(',')[1]} r="3.5" fill="#f0b45b"/>}
-          <text x="218" y="105" fill="#a8c2cc" fontSize="8">t (s)</text>
-          <text x="15" y="10" fill="#a8c2cc" fontSize="8">{mode} · {units}</text>
-        </svg>
-        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'5px 10px',borderTop:'1px solid #365061',paddingTop:7,fontSize:9}}>
+        <div className="monitor-results" style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'4px 8px',borderTop:'1px solid #365061',paddingTop:6,marginTop:6,fontSize:10}}>
           <span style={{color:'#9eb7c4'}}>Vaqt</span><b style={{textAlign:'right'}}>{latest.time.toFixed(2)} s</b>
-          <span style={{color:'#9eb7c4'}}>{mode} qiymati</span><b style={{textAlign:'right',color:'#78e0c6'}}>{current.toFixed(3)} {units}</b>
-          <span style={{color:'#9eb7c4'}}>Tezlik vektori</span><b style={{textAlign:'right'}}>{latest.v.toFixed(2)} {experiment==='rotation'?'rad/s':'m/s'}</b>
-          <span style={{color:'#9eb7c4'}}>Tezlanish</span><b style={{textAlign:'right'}}>{latest.a.toFixed(2)} {units==='m'?'m/s²':units}</b>
-          {latest.theoreticalA!==undefined&&<><span style={{color:'#9eb7c4'}}>Nazariy a</span><b style={{textAlign:'right'}}>{latest.theoreticalA.toFixed(2)} m/s²</b><span style={{color:'#9eb7c4'}}>Nisbiy farq</span><b style={{textAlign:'right'}}>{error.toFixed(1)}%</b></>}
+          <span style={{color:'#9eb7c4'}}>Tezlik</span><b style={{textAlign:'right'}}>{latest.v.toFixed(2)} {experiment==='rotation'?'rad/s':'m/s'}</b>
+          <span style={{color:'#9eb7c4'}}>Tezlanish</span><b style={{textAlign:'right'}}>{latest.a.toFixed(2)} {experiment==='rotation'?'rad/s²':'m/s²'}</b>
+          {latest.theoreticalA!==undefined&&<><span style={{color:'#9eb7c4'}}>Nazariy a</span><b style={{textAlign:'right'}}>{latest.theoreticalA.toFixed(2)} {experiment==='rotation'?'rad/s²':'m/s²'}</b><span style={{color:'#9eb7c4'}}>Farq</span><b style={{textAlign:'right'}}>{error.toFixed(1)}%</b></>}
         </div>
-        <div style={{marginTop:6,color:'#809aa8',fontSize:8}}>Ma’lumotlar tajriba simulyatsiyasidan olinadi · 10 Hz grafik yangilanishi</div>
       </div>
     </Html>
   </group>;
