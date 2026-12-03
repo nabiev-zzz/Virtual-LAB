@@ -57,7 +57,11 @@ try {
     if (lessonPanelInitiallyVisible) failures.push(`${viewport.name}: digital lesson panel is open by default`);
     await page.locator('.lesson-toggle').click();
     if (!(await page.locator('.lesson-panel').isVisible())) failures.push(`${viewport.name}: digital lesson panel did not open`);
-    await page.locator('.lesson-toggle').click();
+    const roleButton = page.locator('.lesson-panel button').filter({ hasText: 'Kuzatuv rejimi' });
+    if (await roleButton.count()) await roleButton.evaluate(element => element.click());
+    const startLessonButton = page.locator('.lesson-panel button').filter({ hasText: 'Darsni boshlash' });
+    if (await startLessonButton.count()) await startLessonButton.evaluate(element => element.click());
+    await page.locator('.lesson-toggle').evaluate(element => element.click());
 
     for (const name of tabNames) {
       const tab = page.locator('.monitor-tabs button').filter({ hasText: name });
@@ -72,6 +76,22 @@ try {
       );
       if (visibleControlCount !== 1) failures.push(`${viewport.name}: ${name} has ${visibleControlCount} visible control panels`);
       if (!(await page.locator('.monitor-analytics').isVisible())) failures.push(`${viewport.name}: analytics missing for ${name}`);
+      const startButton = page.locator('.monitor-controls button').filter({ hasText: 'Boshlash' }).first();
+      if (!(await startButton.count())) {
+        failures.push(`${viewport.name}: ${name} start button missing`);
+      } else if (!(await startButton.isEnabled())) {
+        failures.push(`${viewport.name}: ${name} controls remained disabled after teacher started the lesson`);
+      } else {
+        await startButton.evaluate(element => element.click());
+        await page.waitForTimeout(4200);
+        const resultText = await page.locator('.monitor-results').innerText();
+        const timeMatch = resultText.match(/Vaqt\\s*(\\d+(?:\\.\\d+)?)\\s*s/);
+        if (!timeMatch || Number(timeMatch[1]) <= 0.05) failures.push(`${viewport.name}: ${name} did not publish advancing simulation time (${resultText})`);
+        const graphPaths = await page.locator('.monitor-analytics svg path').evaluateAll(paths => paths.map(path => path.getAttribute('d') || ''));
+        if (!graphPaths.some(path => path.includes('L '))) failures.push(`${viewport.name}: ${name} live graph did not draw a trajectory`);
+        const resetButton = page.locator('.monitor-controls button').filter({ hasText: 'Qayta' }).first();
+        if (await resetButton.count()) await resetButton.evaluate(element => element.click());
+      }
     }
 
     if (!(await page.locator('.monitor-back').isVisible())) failures.push(`${viewport.name}: monitor focus did not show Back control`);
