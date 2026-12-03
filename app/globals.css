@@ -259,10 +259,10 @@ fieldset:disabled{opacity:.62}
 }
 /* Keep the navigation, joystick, FPS and captions in separate safe areas. */
   .immersive-stage .teacher-caption{left:14px;right:auto;top:72px;bottom:auto;max-width:min(280px,55vw);border:1px solid #ffffff20;background:#0b1220dc;color:#edf2ff;cursor:pointer;text-align:left;font:inherit}
-.immersive-stage .performance-hud{right:14px;top:14px;bottom:auto}
+ .immersive-stage .performance-hud{right:14px;top:auto;bottom:14px}
 @media(max-width:650px){
  .immersive-stage .teacher-caption{left:10px;top:68px;right:112px;bottom:auto;max-width:none;padding:7px 9px}
- .immersive-stage .performance-hud{right:10px;top:10px;bottom:auto}
+ .immersive-stage .performance-hud{right:10px;top:auto;bottom:10px}
  .immersive-stage .move-pad{left:12px;bottom:calc(14px + env(safe-area-inset-bottom))}
- .immersive-stage .hint{left:140px;right:10px;bottom:calc(18px + env(safe-area-inset-bottom));}
+ .immersive-stage .hint{left:140px;right:100px;bottom:calc(18px + env(safe-area-inset-bottom));}
 }
