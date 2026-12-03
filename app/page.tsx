@@ -15,10 +15,11 @@ function isWalkablePosition(x: number, z: number) {
   const inLab = x >= -11.68 && x <= -4.32 && z >= -7.68 && z <= -2.32;
   if (!inCorridor && !inDoorway && !inLab) return false;
   if (inLab) {
-    const workbench = x > -10.42 && x < -5.58 && z > -5.72 && z < -4.18;
+    const stationBenches = [[-10,-6.15],[-6,-6.15],[-10,-3.85],[-6,-3.85]] as const;
+    const onBench = stationBenches.some(([cx,cz]) => Math.abs(x-cx)<1.02 && Math.abs(z-cz)<0.78);
     const cabinet = x > -4.99 && x < -4.05 && z > -7.16 && z < -4.74;
     const safetyCorner = x > -4.96 && x < -4.36 && z > -7.62 && z < -7.02;
-    if (workbench || cabinet || safetyCorner) return false;
+    if (onBench || cabinet || safetyCorner) return false;
   }
   return true;
 }
@@ -216,11 +217,23 @@ function LabStool({ position }: { position:[number,number,number] }) {
   </group>;
 }
 
+function StationBench({ position, tone = '#f1f3f4' }: { position:[number,number,number]; tone?:string }) {
+  return <group position={position}>
+    <mesh position={[0,0.9,0]} castShadow receiveShadow><boxGeometry args={[1.9,0.12,1.4]}/><meshStandardMaterial color={tone} metalness={0.08} roughness={0.34}/></mesh>
+    {[-0.86,0.86].map(x=>[-0.61,0.61].map(z=><mesh key={x+':'+z} position={[x,0.43,z]} castShadow><boxGeometry args={[0.055,0.86,0.055]}/><meshStandardMaterial color='#87939b' metalness={0.82} roughness={0.25}/></mesh>))}
+    <mesh position={[0,0.28,0]}><boxGeometry args={[1.72,0.055,1.22]}/><meshStandardMaterial color='#687681' metalness={0.78} roughness={0.3}/></mesh>
+    {[-0.695,0.695].map(z=><mesh key={z} position={[0,0.825,z]}><boxGeometry args={[1.78,0.018,0.018]}/><meshStandardMaterial color='#37b8f4' emissive='#159ce8' emissiveIntensity={0.85}/></mesh>)}
+  </group>;
+}
 function MechanicalTableKit() {
   const steel = <meshStandardMaterial color="#8796a5" metalness={0.78} roughness={0.28}/>;
   return <group>
+    <StationBench position={[-2,0,-1.15]}/>
+    <StationBench position={[2,0,-1.15]} tone='#e7ebee'/>
+    <StationBench position={[-2,0,1.15]}/>
+    <StationBench position={[2,0,1.15]} tone='#e7ebee'/>
     {/* Inclined plane, wooden track, adjustable support and sliding cart. */}
-    <group position={[-1.55,0.98,-0.02]}>
+    <group position={[-2,0.98,-1.15]}>
       <mesh position={[0,0.035,0]} castShadow><boxGeometry args={[1.45,0.07,0.38]}/><meshStandardMaterial color="#b18b5e" roughness={0.58}/></mesh>
       <group position={[-0.03,0.13,0]} rotation={[0,0,-0.22]}>
         <mesh position={[0,0.035,0]} castShadow><boxGeometry args={[1.28,0.055,0.28]}/><meshStandardMaterial color="#c9a879" roughness={0.55}/></mesh>
@@ -234,7 +247,7 @@ function MechanicalTableKit() {
       <Text position={[0,-0.01,0.24]} fontSize={0.075} color="#344354" anchorX="center">QIYA TEKISLIK</Text>
     </group>
     {/* One-metre rail, low-friction cart and two optical gates. */}
-    <group position={[0.05,0.98,-0.02]}>
+    <group position={[0,0.98,-1.15]}>
       <mesh position={[0,0.045,0]} castShadow><boxGeometry args={[1.75,0.09,0.24]}/><meshStandardMaterial color="#53677b" metalness={0.72} roughness={0.28}/></mesh>
       <mesh position={[0,0.098,0]}><boxGeometry args={[1.65,0.018,0.055]}/><meshStandardMaterial color="#c1ccd3" metalness={0.88}/></mesh>
       <group position={[-0.23,0.18,0]}>
@@ -249,7 +262,7 @@ function MechanicalTableKit() {
       <Text position={[0,-0.01,0.2]} fontSize={0.07} color="#344354" anchorX="center">ARAVA VA FOTODATCHIKLAR</Text>
     </group>
     {/* Rotating disc with graduated rim. */}
-    <group position={[1.55,1.0,-0.02]}>
+    <group position={[2,1.0,1.15]}>
       <mesh position={[0,0.08,0]} castShadow><cylinderGeometry args={[0.43,0.43,0.09,48]}/><meshStandardMaterial color="#64798d" metalness={0.7} roughness={0.3}/></mesh>
       <mesh position={[0,0.132,0]}><cylinderGeometry args={[0.38,0.38,0.018,48]}/><meshStandardMaterial color="#d8dfe3" metalness={0.55} roughness={0.4}/></mesh>
       <mesh position={[0,0.15,0]}><cylinderGeometry args={[0.045,0.045,0.025,24]}/><meshStandardMaterial color="#d79b42" metalness={0.78}/></mesh>
@@ -258,41 +271,41 @@ function MechanicalTableKit() {
       <Text position={[0,-0.01,0.48]} fontSize={0.07} color="#344354" anchorX="center">AYLANMA DISKI</Text>
     </group>
     {/* Sample bodies: solid sphere, cylinder and ring on a felt tray. */}
-    <group position={[0.35,0.985,0.43]}>
+    <group position={[2,0.985,1.65]}>
       <mesh position={[-0.34,0.09,0]} castShadow><sphereGeometry args={[0.09,24,20]}/><meshStandardMaterial color="#c77d42" metalness={0.42} roughness={0.3}/></mesh>
       <mesh position={[0,0.09,0]} castShadow><cylinderGeometry args={[0.075,0.075,0.18,24]}/><meshStandardMaterial color="#8b9eae" metalness={0.72} roughness={0.26}/></mesh>
       <mesh position={[0.34,0.09,0]} castShadow><torusGeometry args={[0.095,0.018,12,32]}/><meshStandardMaterial color="#d5b36c" metalness={0.78}/></mesh>
       <mesh position={[0,0.018,0]}><boxGeometry args={[0.92,0.025,0.32]}/><meshStandardMaterial color="#45645f" roughness={0.9}/></mesh>
     </group>
     {/* Ball launcher, tripod, ruler, protractor, stopwatch and scale. */}
-    <group position={[-1.48,0.99,0.43]}>
+    <group position={[-2,0.99,1.15]}>
       <mesh position={[0,0.15,0]} rotation={[0,0,-0.16]}><cylinderGeometry args={[0.075,0.075,0.55,20]}/><meshStandardMaterial color="#5e7183" metalness={0.78}/></mesh>
       <mesh position={[0.045,0.31,0]} rotation={[0,0,-0.16]}><cylinderGeometry args={[0.092,0.092,0.08,20]}/><meshStandardMaterial color="#c58c45" metalness={0.7}/></mesh>
       <mesh position={[0,0.04,0]}><boxGeometry args={[0.42,0.07,0.28]}/><meshStandardMaterial color="#384b60" metalness={0.7}/></mesh>
       <Text position={[0,-0.015,0.19]} fontSize={0.06} color="#344354" anchorX="center">TO‘P OTGICH</Text>
     </group>
-    <group position={[1.45,0.99,0.43]}>
+    <group position={[-1.5,0.99,1.15]}>
       <mesh position={[0,0.16,0]}><cylinderGeometry args={[0.018,0.018,0.32,12]}/><meshStandardMaterial color="#9aaab7" metalness={0.82}/></mesh>
       {[-0.13,0.13].map(x=><mesh key={x} position={[x,0.12,0]} rotation={[0,0,x>0?0.6:-0.6]}><cylinderGeometry args={[0.012,0.012,0.3,10]}/><meshStandardMaterial color="#9aaab7" metalness={0.82}/></mesh>)}
       <mesh position={[0,0.32,0]}><torusGeometry args={[0.18,0.012,8,24,Math.PI]}/><meshStandardMaterial color="#d8b76d" metalness={0.6}/></mesh>
       <Text position={[0,-0.015,0.2]} fontSize={0.06} color="#344354" anchorX="center">SHTATIV</Text>
     </group>
-    <group position={[-0.75,0.99,0.49]}>
+    <group position={[-2.25,0.99,-0.7]}>
       <mesh position={[0,0.025,0]}><boxGeometry args={[0.9,0.025,0.055]}/><meshStandardMaterial color="#e8e2d1" roughness={0.7}/></mesh>
       {Array.from({length:19},(_,i)=><mesh key={i} position={[-0.42+i*0.047,0.041,0.012]}><boxGeometry args={[0.008,0.008,i%5===0?0.04:0.02]}/><meshStandardMaterial color="#263748"/></mesh>)}
       <Text position={[0,-0.005,0.09]} fontSize={0.055} color="#344354" anchorX="center">CHIZG‘ICH · 1 m</Text>
     </group>
-    <group position={[0.05,0.99,0.5]}>
+    <group position={[-1.6,0.99,-0.7]}>
       <mesh position={[0,0.02,0]}><boxGeometry args={[0.22,0.025,0.18]}/><meshStandardMaterial color="#d9e1e5" metalness={0.3}/></mesh>
       <mesh position={[0,0.04,0]}><torusGeometry args={[0.075,0.008,8,24,Math.PI]}/><meshStandardMaterial color="#d49c42" metalness={0.65}/></mesh>
       <Text position={[0,-0.01,0.12]} fontSize={0.05} color="#344354" anchorX="center">TRANSPORTIR</Text>
     </group>
-    <group position={[0.95,0.99,0.49]}>
+    <group position={[0.55,0.99,-0.7]}>
       <mesh position={[0,0.07,0]}><boxGeometry args={[0.2,0.13,0.13]}/><meshStandardMaterial color="#33495d" roughness={0.4}/></mesh>
       <mesh position={[0,0.142,0.068]}><boxGeometry args={[0.13,0.045,0.008]}/><meshStandardMaterial color="#9ad6d0" emissive="#3e8883" emissiveIntensity={0.18}/></mesh>
       <Text position={[0,-0.01,0.1]} fontSize={0.05} color="#344354" anchorX="center">SEKUNDOMER</Text>
     </group>
-    <group position={[1.85,0.99,0.43]}>
+    <group position={[0.55,0.99,-1.15]}>
       <mesh position={[0,0.06,0]}><boxGeometry args={[0.3,0.12,0.25]}/><meshStandardMaterial color="#71818d" metalness={0.62}/></mesh>
       <mesh position={[0,0.13,0]}><boxGeometry args={[0.2,0.018,0.16]}/><meshStandardMaterial color="#dce7e8" roughness={0.3}/></mesh>
       <Text position={[0,-0.01,0.17]} fontSize={0.055} color="#344354" anchorX="center">TAROZI</Text>
@@ -354,20 +367,7 @@ function LabRoom() {
     <Text position={[0,1.91,-2.84]} fontSize={0.12} color="#d8e8dc" anchorX="center">s = vt + at² / 2</Text>
     <Text position={[-0.245,1.865,-2.84]} fontSize={0.075} color="#d8e8dc" anchorX="center">0</Text>
     <Text position={[0,1.63,-2.84]} fontSize={0.105} color="#d8e8dc" anchorX="center">g = 9,81 m/s²</Text>
-    {/* Main 4.6 m workbench, 0.90 m high, with steel legs and timber top. */}
-    <group position={[0,0,0.05]}>
-      <mesh position={[0,0.9,0]} castShadow receiveShadow><boxGeometry args={[4.6,0.12,1.28]}/><meshStandardMaterial map={woodTexture} color="#ffffff" metalness={0.04} roughness={0.72}/></mesh>
-      {[-2.12,2.12].map(x=>[-0.52,0.52].map(z=><mesh key={x+":"+z} position={[x,0.43,z]} castShadow><boxGeometry args={[0.09,0.86,0.09]}/><meshStandardMaterial color="#465766" metalness={0.75} roughness={0.3}/></mesh>))}
-      <mesh position={[0,0.24,0]}><boxGeometry args={[4.25,0.07,1.05]}/><meshStandardMaterial color="#465766" metalness={0.68}/></mesh>
-      {[-2.08,2.08].map(x=>[-0.48,0.48].map(z=><group key={x+":"+z} position={[x,0.86,z]}>
-        <mesh><cylinderGeometry args={[0.018,0.018,0.012,12]}/><meshStandardMaterial color="#d5dce0" metalness={0.92} roughness={0.22}/></mesh>
-        <mesh position={[0,0.008,0]}><boxGeometry args={[0.018,0.003,0.004]}/><meshStandardMaterial color="#384552" metalness={0.55}/></mesh>
-      </group>))}
-      <mesh position={[0,0.84,0.64]}><boxGeometry args={[4.5,0.025,0.035]}/><meshStandardMaterial color="#d4b77e" metalness={0.25}/></mesh>
-    </group>
-    <LabStool position={[-1.65,0,1.28]}/>
-    <LabStool position={[0,0,1.28]}/>
-    <LabStool position={[1.65,0,1.28]}/>
+    {/* Four independent workstations are built in MechanicalTableKit. */}
     <MechanicalTableKit/>
     {/* Right wall instrument cabinet with glass doors and shelves. */}
     <group position={[3.55,0,-0.95]}>
