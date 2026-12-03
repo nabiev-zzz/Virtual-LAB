@@ -60,11 +60,17 @@ try {
         failures.push(`${viewport.name}: ${experiment.label} start control missing`);
         continue;
       }
-      await start.click({force:true});
-      await controls.locator('button').filter({hasText:'Pauza'}).first().waitFor({state:'visible',timeout:5000});
+      await start.evaluate(element => element.click());
+      await page.waitForTimeout(400);
+      const controlState = await controls.evaluate(element => ({
+        text:element.innerText,
+        disabled:element.querySelector('fieldset')?.disabled ?? false,
+        buttons:[...element.querySelectorAll('button')].map(button=>({text:button.innerText,disabled:button.disabled})),
+      }));
+      if (!controlState.buttons.some(button=>button.text.includes('Pauza'))) failures.push(`${viewport.name}: ${experiment.label} start click did not activate: ${JSON.stringify(controlState)}`);
       await page.waitForTimeout(viewport.isMobile ? 3500 : 2500);
       const sampleCount = Number((await page.locator('.data-row').first().locator('b').textContent().catch(()=> '0')) || 0);
-      if (sampleCount < 1) failures.push(`${viewport.name}: ${experiment.label} did not publish live measurement samples`);
+      if (sampleCount < 1) failures.push(`${viewport.name}: ${experiment.label} did not publish live measurement samples (controls: ${JSON.stringify(controlState)})`);
       const pause = controls.locator('button').filter({hasText:'Pauza'}).first();
       if (await pause.count()) await pause.click({force:true});
       const reset = controls.locator('button').filter({hasText:'Qayta'}).first();
