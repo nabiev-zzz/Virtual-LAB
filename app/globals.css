@@ -67,3 +67,15 @@ body{background:#edf0f2;color:#17232c;font-family:Inter,Arial,sans-serif}
 @media(max-width:900px){.workbench-layout{grid-template-columns:170px minmax(0,1fr)}.data-panel{grid-column:1/-1;border-left:0;border-top:1px solid #cbd2d6;padding:14px 18px}.metric-grid{grid-template-columns:repeat(4,1fr)}.data-divider,.data-note{display:none}.workbench-center{min-height:420px}}
 @media(max-width:620px){.home-shell{padding:0 18px}.home-topbar{height:58px}.home-hero{padding:70px 0}.home-hero h1{letter-spacing:-2.2px}.home-footer{flex-direction:column}.workbench-topbar{height:54px;min-height:54px;padding:0 12px;gap:10px}.workbench-title{display:none}.close-workbench{padding:7px 9px}.workbench-layout{display:flex;flex-direction:column;overflow:auto}.experiment-nav{order:0;display:block;padding:10px 12px;border-right:0;border-bottom:1px solid #cbd2d6;overflow-x:auto;white-space:nowrap}.experiment-nav .panel-kicker,.experiment-nav h2,.nav-bottom{display:none}.experiment-link{display:inline-flex;width:auto;vertical-align:middle;padding:10px 9px;border-left:0;border-bottom:2px solid transparent;gap:6px}.experiment-link.active{border-bottom-color:#197b86;background:#d4e0e1}.experiment-link b{font-size:10px}.experiment-link span{font-size:8px}.workbench-center{order:1;min-height:400px;padding:14px 10px 8px}.stage-heading{margin-bottom:10px}.stage-heading h1{font-size:17px}.workbench-canvas{min-height:330px;height:48dvh;flex:none}.data-panel{order:2;padding:12px 12px;border-top:1px solid #cbd2d6}.data-panel h2{margin:5px 0 10px}.metric-grid{grid-template-columns:repeat(2,1fr)}.metric{padding:9px}.metric strong{font-size:16px}.topic-picker{margin:55px auto}.topic-card{padding:15px;gap:12px}}
 
+
+.stage-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}
+.stage-actions button{border:1px solid #c5ced1;border-radius:4px;background:#f7f8f7;color:#52636a;padding:7px 9px;font-size:9px;cursor:pointer}
+.stage-actions button:disabled{opacity:.42;cursor:not-allowed}
+.stage-actions .lesson-start{background:#1d5963;border-color:#1d5963;color:#fff;font-weight:700}
+.stage-actions .lesson-export{border-color:#9eafb2;color:#28616a}
+.lesson-status{font-size:8px;letter-spacing:.6px;color:#7d8b90;padding:0 4px}
+.lesson-status.active{color:#197b65;font-weight:700}
+.lesson-status.paused{color:#a16e2e;font-weight:700}
+.lesson-status.finished{color:#68777d}
+@media(max-width:900px){.stage-heading{align-items:flex-start;flex-direction:column}.stage-actions{justify-content:flex-start;width:100%}}
+@media(max-width:620px){.stage-actions{gap:4px}.stage-actions button{font-size:8px;padding:7px 7px}.lesson-status{width:100%;padding:2px 0}}
