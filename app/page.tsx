@@ -1,8 +1,8 @@
 'use client';
 
 import { useMemo, useRef, useState } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
-import { Environment, OrbitControls, Text } from '@react-three/drei';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Environment, Text } from '@react-three/drei';
 import * as THREE from 'three';
 
 const topics = [
@@ -12,8 +12,8 @@ const topics = [
   { id: 'electricity', title: 'Elektr toki', room: 'Fizika laboratoriyasi' },
 ];
 
-function Teacher({ destination }: { destination: [number, number, number] }) {
-  const ref = useRef<THREE.Group>(null);
+function Teacher({ destination, teacherRef }: { destination: [number, number, number]; teacherRef: { current: THREE.Group | null } }) {
+  const ref = teacherRef;
   const target = useMemo(() => new THREE.Vector3(...destination), [destination]);
   useFrame(({ clock }, delta) => {
     if (!ref.current) return;
@@ -66,8 +66,27 @@ function LabRoom() {
   </group>;
 }
 
+function CameraRig({ teacherRef }: { teacherRef: { current: THREE.Group | null } }) {
+  const { camera } = useThree();
+  useFrame((_, delta) => {
+    const teacher = teacherRef.current;
+    if (!teacher) return;
+    const forward = new THREE.Vector3(0, 0, -1).applyEuler(teacher.rotation).setY(0).normalize();
+    const desiredPosition = teacher.position.clone()
+      .addScaledVector(forward, -5.6)
+      .add(new THREE.Vector3(0, 2.55, 0));
+    const lookTarget = teacher.position.clone()
+      .addScaledVector(forward, 2.8)
+      .add(new THREE.Vector3(0, 1.25, 0));
+    camera.position.lerp(desiredPosition, 1 - Math.exp(-delta * 3.2));
+    camera.lookAt(lookTarget);
+  });
+  return null;
+}
+
 function CorridorScene({ selected }: { selected:boolean }) {
   const destination:[number,number,number] = selected ? [-5.5,0,-3] : [0,0,10];
+  const teacherRef = useRef<THREE.Group>(null);
   return <>
     <color attach="background" args={['#101827']}/>
     <fog attach="fog" args={['#101827',18,42]}/>
@@ -84,9 +103,9 @@ function CorridorScene({ selected }: { selected:boolean }) {
     </group>)}
     {[-12,-6,0,6,12].map(z=><group key={z}><mesh position={[-2.2,3.05,z]}><boxGeometry args={[1.2,0.045,1.1]}/><meshStandardMaterial color="#fff0c8" emissive="#ffe5ad" emissiveIntensity={0.7}/></mesh><mesh position={[2.2,3.05,z]}><boxGeometry args={[1.2,0.045,1.1]}/><meshStandardMaterial color="#fff0c8" emissive="#ffe5ad" emissiveIntensity={0.7}/></mesh></group>)}
     <LabRoom/>
-    <Teacher destination={destination}/>
+    <Teacher destination={destination} teacherRef={teacherRef}/>
+    <CameraRig teacherRef={teacherRef}/>
     <Environment preset="warehouse"/>
-    <OrbitControls makeDefault target={[0,1.2,-2]} minDistance={5} maxDistance={25} maxPolarAngle={Math.PI/2.02}/>
   </>;
 }
 
@@ -105,7 +124,7 @@ export default function Home() {
       {query && <button className="clear" onClick={()=>{setQuery('');setSelected(false);setActiveTopic(null)}}>Tozalash</button>}
       {query && <div className="results">{filtered.length ? filtered.map(topic=><button key={topic.id} className="result" onClick={()=>chooseTopic(topic)}><span>{topic.title}</span><small>{topic.room} ↗</small></button>) : <div className="no-results">Bu mavzu hozircha topilmadi.</div>}</div>}
     </section>
-    <section className="viewport"><div className="viewport-label">3D KORIDOR / UCHINCHI SHAXS KO‘RINISHI</div><Canvas shadows camera={{position:[9,7,13],fov:48}}><CorridorScene selected={selected}/></Canvas><div className="hint">Sahnani barmoq bilan aylantiring · yaqinlashtirish mumkin</div><div className="teacher-caption"><span className="avatar-dot">U</span><span><b>{selected ? 'Ustoz xonangiz oldida' : 'Ustoz sizni kutmoqda'}</b><small>{activeTopic ? activeTopic.title : 'Mavzuni qidiruvdan tanlang'}</small></span></div></section>
+    <section className="viewport"><div className="viewport-label">3D KORIDOR / UCHINCHI SHAXS KO‘RINISHI</div><Canvas shadows camera={{position:[0,4,16],fov:62}}><CorridorScene selected={selected}/></Canvas><div className="hint">Kamera ustoz ortidan avtomatik kuzatadi · qo‘lda aylantirish va zoom o‘chirilgan</div><div className="teacher-caption"><span className="avatar-dot">U</span><span><b>{selected ? 'Ustoz xonangiz oldida' : 'Ustoz sizni kutmoqda'}</b><small>{activeTopic ? activeTopic.title : 'Mavzuni qidiruvdan tanlang'}</small></span></div></section>
     <footer><span>VIRTUAL LAB · PREVIEW BUILD</span><span>TAJRIBALAR O‘QITUVCHI NAZORATIDA</span></footer>
   </main>;
 }
