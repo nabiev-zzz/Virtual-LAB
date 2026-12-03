@@ -450,7 +450,9 @@ function ProjectileExperiment({ canControl, active }: { canControl:boolean; acti
       setVectorState(current);
     }
   });
+  const reset=()=>{state.current={x:0,y:0,vx:0,vy:0};accumulator.current=0;telemetryClock.current=0;projectileElapsed.current=0;trail.current=[];setTrailPoints([]);resetPhysicsSamples('projectile');setVectorState(state.current);if(ball.current)ball.current.position.set(0,0.2,0.16);setRunning(false);};
   const launch=()=>{state.current={x:0,y:0,vx:speed*Math.cos(a),vy:speed*Math.sin(a)};accumulator.current=0;telemetryClock.current=0;projectileElapsed.current=0;trail.current=[];setTrailPoints([]);resetPhysicsSamples('projectile');setVectorState(state.current);if(ball.current)ball.current.position.set(0,0.2,0.16);setRunning(true);};
+  const toggleRun=()=>{if(running){setRunning(false);return;}if(projectileElapsed.current===0&&state.current.vx===0&&state.current.vy===0)launch();else setRunning(true);};
   const range=speed*speed*Math.sin(2*a)/GRAVITY;
   const maxHeight=speed*speed*Math.sin(a)**2/(2*GRAVITY);
   return <group position={[-2.35,0.955,1.15]}>
@@ -470,7 +472,7 @@ function ProjectileExperiment({ canControl, active }: { canControl:boolean; acti
         <input type="range" min="15" max="75" step="1" value={angle} onChange={e=>setAngle(Number(e.target.value))} style={{width:'100%',accentColor:'#55c8df'}}/>
         <label style={{display:'flex',justifyContent:'space-between',fontSize:10,marginTop:6}}>Tezlik <b>{speed.toFixed(1)} m/s</b></label>
         <input type="range" min="2" max="9" step="0.5" value={speed} onChange={e=>setSpeed(Number(e.target.value))} style={{width:'100%',accentColor:'#55c8df'}}/>
-        <button onClick={launch} style={{width:'100%',padding:7,marginTop:8,border:0,borderRadius:7,background:'#1e8293',color:'white',fontWeight:700}}>To‘pni otish</button>
+        <div style={{display:'flex',gap:6,marginTop:8}}><button onClick={toggleRun} style={{flex:1,padding:7,border:0,borderRadius:7,background:'#1e8293',color:'white',fontWeight:700}}>{running?'Pauza':'Boshlash'}</button><button onClick={reset} style={{padding:7,border:'1px solid #567181',borderRadius:7,background:'#203548',color:'white'}}>Qayta</button></div>
         <div style={{display:'flex',justifyContent:'space-between',fontSize:10,marginTop:8}}><span>Masofa</span><b>{range.toFixed(2)} m</b></div>
         <div style={{display:'flex',justifyContent:'space-between',fontSize:10,marginTop:4}}><span>Maks. balandlik</span><b>{maxHeight.toFixed(2)} m</b></div>
         <div style={{fontSize:8,color:'#7f9baa',marginTop:6}}>g = 9.81 m/s² · kᵥ = 0.002 · RK4</div>
@@ -489,6 +491,7 @@ function RotationExperiment({ canControl, active }: { canControl:boolean; active
   const accumulated=useRef(0);
   const elapsed=useRef(0);
   const telemetryClock=useRef(0);
+  const reset=()=>{if(disc.current)disc.current.rotation.y=0;accumulated.current=0;elapsed.current=0;telemetryClock.current=0;setTurns(0);resetPhysicsSamples('rotation');setRunning(false);};
   useFrame((_,delta)=>{
     if(!running||!disc.current)return;
     const step=Math.min(delta,0.05);
@@ -513,7 +516,7 @@ function RotationExperiment({ canControl, active }: { canControl:boolean; active
         <b style={{fontSize:11}}>Aylanma harakat</b>
         <label style={{display:'flex',justifyContent:'space-between',fontSize:10,marginTop:7}}>ω <b>{omega.toFixed(1)} rad/s</b></label>
         <input type="range" min="0.2" max="8" step="0.1" value={omega} onChange={e=>setOmega(Number(e.target.value))} style={{width:'100%',accentColor:'#55c8df'}}/>
-        <button onClick={()=>setRunning(v=>!v)} style={{width:'100%',padding:7,marginTop:8,border:0,borderRadius:7,background:'#1e8293',color:'white',fontWeight:700}}>{running?'Pauza':'Aylantirish'}</button>
+        <div style={{display:'flex',gap:6,marginTop:8}}><button onClick={()=>setRunning(v=>!v)} style={{flex:1,padding:7,border:0,borderRadius:7,background:'#1e8293',color:'white',fontWeight:700}}>{running?'Pauza':'Boshlash'}</button><button onClick={reset} style={{padding:7,border:'1px solid #567181',borderRadius:7,background:'#203548',color:'white'}}>Qayta</button></div>
         <div style={{display:'flex',justifyContent:'space-between',fontSize:10,marginTop:8}}><span>To‘liq aylanish</span><b>{turns}</b></div>
         <div style={{fontSize:8,color:'#7f9baa',marginTop:6}}>α = 0 · φ = ωt</div>
       </div>
@@ -558,7 +561,7 @@ function FreeFallExperiment({ canControl, active }: { canControl:boolean; active
         <label style={{display:'flex',justifyContent:'space-between',fontSize:10,marginTop:7}}>Balandlik <b>{height.toFixed(2)} m</b></label>
         <input type="range" min="0.25" max="0.8" step="0.05" value={height} onChange={e=>{setHeight(Number(e.target.value));reset();}} style={{width:'100%',accentColor:'#55c8df'}}/>
         <div style={{display:'flex',gap:6,marginTop:8}}>
-          <button onClick={()=>{reset();setRunning(true);}} style={{flex:1,padding:7,border:0,borderRadius:7,background:'#1e8293',color:'white',fontWeight:700}}>Tushirish</button>
+          <button onClick={()=>setRunning(v=>!v)} style={{flex:1,padding:7,border:0,borderRadius:7,background:'#1e8293',color:'white',fontWeight:700}}>{running?'Pauza':'Boshlash'}</button>
           <button onClick={reset} style={{padding:7,border:'1px solid #567181',borderRadius:7,background:'#203548',color:'white'}}>Qayta</button>
         </div>
         <div style={{display:'flex',justifyContent:'space-between',fontSize:10,marginTop:8}}><span>t o‘lchangan</span><b>{elapsed.toFixed(3)} s</b></div>
@@ -765,10 +768,15 @@ function LabRoom({ canControl, activeExperiment, setActiveExperiment, onMonitorC
   </group>;
 }
 function CameraRig({ teacherRef, yaw, monitorFocused }: { teacherRef: { current: THREE.Group | null }; yaw: number; monitorFocused:boolean }) {
-  const { camera } = useThree();
+  const { camera, size } = useThree();
   useFrame(({ clock }, delta) => {
+    const aspect = size.width / Math.max(size.height,1);
+    const desiredFov = monitorFocused && aspect >= 1 ? 45 : 76;
+    const nextFov = THREE.MathUtils.damp(camera.fov,desiredFov,5,delta);
+    if (Math.abs(camera.fov-nextFov)>0.01) { camera.fov=nextFov; camera.updateProjectionMatrix(); }
     if (monitorFocused) {
-      const monitorPosition = new THREE.Vector3(-5.78,2.12,-5.72);
+      const monitorDistance = aspect < 1 ? 3.8 : 3.0;
+      const monitorPosition = new THREE.Vector3(-5.78,2.12,-7.88+monitorDistance);
       const monitorTarget = new THREE.Vector3(-5.78,2.12,-7.88);
       camera.position.lerp(monitorPosition,1-Math.exp(-delta*5));
       camera.lookAt(monitorTarget);
